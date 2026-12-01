@@ -1367,12 +1367,12 @@ function pauseVids(){qa('#vfeed video, #longList video').forEach(function(v){try
 function countView(i){if(!i||S.vseen[i]||guest())return;S.vseen[i]=1;var v=findV(i);if(!v)return;sb.rpc('anonet_increment_video_views',{p_video_id:i}).then(function(r){if(r.error){delete S.vseen[i];return;}if(r.data){v.views=(v.views||0)+1;paintV(i);}});}
 function paintV(i){var v=findV(i);if(!v)return;qa('[data-vl="'+i+'"]').forEach(function(s){s.textContent=num(v.likes);});qa('[data-vv="'+i+'"]').forEach(function(s){s.textContent=num(v.views);});
 var l=qs('[data-vid="'+i+'"] [data-act="vlike"], [data-long="'+i+'"] [data-act="vlike"]');if(l){l.classList.toggle('liked',!!S.vlikes[i]);l.innerHTML=ic('heart',S.vlikes[i]?'fill':'')+'<span data-vl="'+esc(i)+'">'+num(v.likes)+'</span>';}}
-async function vlike(i,burstAt){if(!need())return;var v=findV(i);if(!v)return;var was=!!S.vlikes[i];
-if(was&&!burstAt){delete S.vlikes[i];v.likes=Math.max(0,(v.likes||0)-1);}else if(!was){S.vlikes[i]=1;v.likes=(v.likes||0)+1;Snd.like();hap(14);}
-paintV(i);try{if(was&&!burstAt){var d=await sb.from('video_likes').delete().eq('video_id',i).eq('username',me());if(d.error)throw d.error;}
+async function vlike(i,burstAt){if(!need())return;var v=findV(i);if(!v)return;var was=!!S.vlikes[i],remove=was&&!burstAt;
+if(remove){delete S.vlikes[i];v.likes=Math.max(0,(v.likes||0)-1);}else if(!was){S.vlikes[i]=1;v.likes=(v.likes||0)+1;Snd.like();hap(14);}
+paintV(i);try{if(remove){var d=await sb.from('video_likes').delete().eq('video_id',i).eq('username',me());if(d.error)throw d.error;}
 else{var n=await sb.from('video_likes').insert([{video_id:i,username:me()}]);if(n.error&&n.error.code!=='23505')throw n.error;}
-var c=await sb.from('video_likes').select('*',{count:'exact',head:true}).eq('video_id',i);var sync=await sb.rpc('anonet_sync_video_likes',{p_video_id:i});if(sync.error)throw sync.error;if(typeof c.count==='number'){v.likes=c.count;paintV(i);}}
-catch(e){toast('Лайк не сохранился','err');}}
+var c=await sb.from('video_likes').select('video_id',{count:'exact',head:true}).eq('video_id',i);if(c.error)throw c.error;if(typeof c.count==='number'){v.likes=c.count;paintV(i);}}
+catch(e){if(remove){S.vlikes[i]=1;v.likes=(v.likes||0)+1;}else if(!was){delete S.vlikes[i];v.likes=Math.max(0,(v.likes||0)-1);}paintV(i);toast('Не удалось сохранить лайк: '+(e&&e.message?e.message:'ошибка базы'),'err');}}
 function heart(el,x,y){var b=document.createElement('div');b.className='burst';b.style.left=x+'px';b.style.top=y+'px';b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" width="96" height="96"><path d="M12 20.2s-7.4-4.6-7.4-9.9A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.4 2.9c0 5.3-7.4 9.9-7.4 9.9Z"/></svg>';el.appendChild(b);setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b);},760);}
 async function vdel(i){var d=await dlg({title:'Удалить видео?',text:'Ролик исчезнет у всех.',ok:'Удалить',danger:true});if(!d||!d.ok)return;
 var v=findV(i);S.videos=S.videos.filter(function(x){return x.id!==i;});renderVideos();
