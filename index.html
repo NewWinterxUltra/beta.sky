@@ -915,7 +915,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
       <button class="ico primary" id="chatNew" aria-label="Новый чат"><svg class="ic"><use href="#i-plus"/></svg></button>
      </div></div>
      <div class="csearch"><div class="sr"><svg class="ic"><use href="#i-search"/></svg><input id="chatSearch" class="fld" placeholder="Поиск по @нику…"></div></div>
-     <div id="chatList"></div>
+     <div id="chatList"></div><div id="chatSpaces"></div>
     </div>
     <div class="chat-empty-pane" id="chatEmptyPane"><div class="chat-empty-content"><div class="chat-empty-icon"><svg class="ic"><use href="#i-chat"/></svg></div><b>Выберите чат</b><span>Откройте переписку или начните новую</span><button class="btn sm p" id="chatEmptyNew"><svg class="ic s"><use href="#i-plus"/></svg>Новый чат</button></div></div>
    </section>
@@ -1513,7 +1513,7 @@ catch(e){toast('Не удалось сохранить. Проверь табл�
 async function loadUsers(){var b=id('chatList');
 if(guest()){b.innerHTML='<div class="empty">'+ic('chat')+'<b>Чаты для участников</b>Создай аккаунт, чтобы переписываться и звонить.<div style="margin-top:14px"><button class="btn sm p" data-act="guestregister">Создать аккаунт</button></div></div>';return;}
 if(!S.users.length)b.innerHTML=skel(4,26);
-try{var r=await sb.from('users').select('username,avatar,bio').neq('username',me()).limit(300);S.users=r.data||[];await inbox();renderUsers();}
+try{var r=await sb.from('users').select('username,avatar,bio').neq('username',me()).limit(300);S.users=r.data||[];await inbox();renderUsers();loadSpaceLists();}
 catch(e){b.innerHTML='<div class="empty">'+ic('refresh')+'<b>Список не загрузился</b><div style="margin-top:14px"><button class="btn sm" data-act="reusers">Повторить</button></div></div>';}}
 async function inbox(){if(guest())return;try{
 var a=await sb.from('messages').select('id,sender,receiver,text,created_at').eq('receiver',me()).order('created_at',{ascending:false}).limit(200);
@@ -1524,7 +1524,7 @@ if(!last[o]||ts>last[o].ts)last[o]={ts:ts,text:m.text||(m.image?'🖼 Фото':
 if(m.receiver===me()){if(ts>(S.read[o]||0)&&o!==S.peer)un[o]=(un[o]||0)+1;if(ts>S.top){if(!S.first)fresh.push(m);if(ts>newest)newest=ts;}}});
 S.last=last;S.unread=un;if(newest>S.top)S.top=newest;
 if(S.first)S.first=false;else if(fresh.length){Snd.recv();hap(12);toast('Новое от @'+fresh[0].sender,'info','Открыть',function(){openRoom(fresh[0].sender);});}
-paintUnread();if(S.tab==='chats')renderUsers();}catch(e){}}
+paintUnread();if(S.tab==='chats'){renderUsers();loadSpaceLists();}}catch(e){}}
 function paintUnread(){var t=0;Object.keys(S.unread).forEach(function(k){t+=S.unread[k];});['tabBadge','sideBadge'].forEach(function(k){var b=id(k);if(!b)return;if(t>0){b.style.display='inline-flex';b.textContent=t>99?'99+':''+t;}else b.style.display='none';});}
 function renderUsers(){var b=id('chatList');if(!b)return;var q=(id('chatSearch').value||'').toLowerCase().trim().replace(/^@/,'');
 var l=S.users.filter(function(u){if(S.blocked.indexOf(u.username)>=0)return false;if(q)return q.length>=2&&u.username.toLowerCase().indexOf(q)>=0;return !!S.last[u.username];});
@@ -1535,6 +1535,44 @@ else if(!l.length)h='<div class="empty">'+ic('user')+'<b>Никого не на�
 else h=l.map(function(u){var la=S.last[u.username],pv=la?(la.mine?'Вы: ':'')+la.text:(u.bio||'Найденный пользователь');if(pv.length>44)pv=pv.slice(0,44)+'…';var n=S.unread[u.username]||0;
 return '<div class="urow'+(S.peer===u.username?' active':'')+'" data-act="dm" data-id="'+esc(u.username)+'"><div class="avw" data-act="uprofile" data-id="'+esc(u.username)+'">'+av(u.username,u.avatar,'a48')+'<span class="dot'+(S.online[u.username]?' on':'')+'"></span></div><div class="mid"><b>@'+esc(u.username)+'</b><p>'+esc(pv)+'</p></div><div class="end"><i>'+(la?esc(ago(new Date(la.ts).toISOString())):'')+'</i>'+(n?'<span class="badge">'+(n>99?'99+':n)+'</span>':'')+'</div></div>';}).join('');
 if(h===S.uhtml)return;S.uhtml=h;b.innerHTML=h;}
+async function newChatMenu(){sheet('Создать',row('newgroup','','Групповой чат','Общая переписка с несколькими людьми','users')+row('newchannel','','Канал','Публикации от имени канала','megaphone'));}
+async function createGroup(){
+ if(!need())return;
+ var n=await dlg({title:'Новый групповой чат',text:'Придумай название группы.',input:true,ph:'Например, Друзья',ok:'Далее'});if(!n||!n.ok)return;
+ var name=String(n.value||'').trim();if(name.length<2){toast('Название должно быть не короче 2 символов','warn');return;}
+ var m=await dlg({title:'Добавить участников',text:'Введи ники через запятую. Себя добавлять не нужно.',input:true,ph:'ник1, ник2, ник3',ok:'Создать группу'});if(!m||!m.ok)return;
+ var names=Array.from(new Set(String(m.value||'').split(',').map(function(x){return x.trim().replace(/^@/,'').toLowerCase();}).filter(Boolean).concat([me()])));
+ if(names.length<2){toast('Для группы нужен хотя бы ещё один участник','warn');return;}
+ try{
+  var u=await sb.from('users').select('username').in('username',names);if(u.error)throw u.error;
+  var found=(u.data||[]).map(function(x){return x.username;});var missing=names.filter(function(x){return found.indexOf(x)<0;});
+  if(missing.length){toast('Не найдены ники: '+missing.map(function(x){return '@'+x;}).join(', '),'err');return;}
+  var g=await sb.from('chat_groups').insert([{name:name,owner:me()}]).select().single();if(g.error)throw g.error;
+  var mem=await sb.from('chat_group_members').insert(names.map(function(username){return {group_id:g.data.id,username:username};}));if(mem.error)throw mem.error;
+  toast('Групповой чат «'+name+'» создан','ok');loadSpaceLists();
+ }catch(e){toast('Не удалось создать группу. Попробуй ещё раз.','err');}
+}
+async function createChannel(){
+ if(!need())return;
+ var n=await dlg({title:'Создать канал',text:'Укажи название канала. Канал появится в твоём списке.',input:true,ph:'Например, Новости',ok:'Создать канал'});if(!n||!n.ok)return;
+ var name=String(n.value||'').trim();if(name.length<2){toast('Название должно быть не короче 2 символов','warn');return;}
+ try{var c=await sb.from('chat_channels').insert([{name:name,owner:me(),description:''}]).select().single();if(c.error)throw c.error;
+ var m=await sb.from('chat_channel_members').insert([{channel_id:c.data.id,username:me()}]);if(m.error)throw m.error;
+ toast('Канал «'+name+'» создан','ok');loadSpaceLists();
+ }catch(e){toast('Не удалось создать канал. Попробуй ещё раз.','err');}
+}
+async function loadSpaceLists(){
+ if(guest())return;try{
+  var g=await sb.from('chat_group_members').select('group_id,chat_groups(id,name,owner,created_at)').eq('username',me());
+  var c=await sb.from('chat_channel_members').select('channel_id,chat_channels(id,name,owner,created_at)').eq('username',me());
+  var groups=(g.data||[]).map(function(x){return x.chat_groups;}).filter(Boolean),channels=(c.data||[]).map(function(x){return x.chat_channels;}).filter(Boolean);
+  var b=id('chatSpaces');if(!b)return;
+  var html='';if(groups.length)html+='<div class="space-label">ГРУППЫ</div>'+groups.map(function(x){return '<button class="urow space-row" data-act="spaceinfo" data-id="'+esc(x.id)+'" data-kind="group"><span class="space-avatar">👥</span><span class="mid"><b>'+esc(x.name)+'</b><p>Групповой чат</p></span></button>';}).join('');
+  if(channels.length)html+='<div class="space-label">КАНАЛЫ</div>'+channels.map(function(x){return '<button class="urow space-row" data-act="spaceinfo" data-id="'+esc(x.id)+'" data-kind="channel"><span class="space-avatar">📢</span><span class="mid"><b>'+esc(x.name)+'</b><p>Канал</p></span></button>';}).join('');
+  b.innerHTML=html;
+ }catch(e){}
+}
+function spaceInfo(i){var t=document.querySelector('[data-act="spaceinfo"][data-id="'+CSS.escape(i)+'"]');if(!t)return;var kind=t.dataset.kind;toast(kind==='group'?'Групповой чат создан. Открытие групповой переписки подключим следующим этапом.':'Канал создан. Публикации в канале подключим следующим этапом.','info');}
 function markRead(p){S.read[p]=Date.now();delete S.unread[p];try{localStorage.setItem('anon_read',JSON.stringify(S.read));}catch(e){}paintUnread();}
 function openRoom(u){if(!u||u===me())return;if(!need())return;S.peer=u;S.msgs=[];S.sig='';S.roomOpen=true;id('app').classList.add('chat-room-open');renderUsers();hap();
 id('room').classList.add('on');id('roomName').textContent='@'+u;var f=null;for(var k=0;k<S.users.length;k++)if(S.users[k].username===u)f=S.users[k];
@@ -1775,7 +1813,7 @@ qa('.chip[data-f]').forEach(function(c){c.onclick=function(){S.filter=c.dataset.
 id('feedSearch').addEventListener('input',deb(function(e){S.q=e.target.value.trim();loadFeed(true);},400));
 id('feedMore').onclick=function(){loadFeed(false);};
 id('chatSearch').addEventListener('input',deb(renderUsers,150));
-id('chatSettings').onclick=function(){settings();};id('chatReturn').onclick=function(){setTab('feed');};id('chatNew').onclick=id('chatEmptyNew').onclick=function(){id('chatSearch').focus();id('chatSearch').scrollIntoView({behavior:'smooth',block:'nearest'});};
+id('chatSettings').onclick=function(){settings();};id('chatReturn').onclick=function(){setTab('feed');};id('chatNew').onclick=id('chatEmptyNew').onclick=function(){newChatMenu();};
 id('vmFeed').onclick=function(){setVMode('feed');};id('vmGrid').onclick=function(){setVMode('grid');};id('vmLong').onclick=function(){setVMode('long');};
 id('vSound').onclick=toggleVMute;id('vRefresh').onclick=function(){hap();loadVideos();};
 id('roomBack').onclick=closeRoom;id('roomAv').onclick=function(){var u=S.peer;if(u){closeRoom();openUserProfile(u);}};id('stAv').onclick=function(){var u=SV.a;if(u){closeStory();openUserProfile(u);}};id('roomMenu').onclick=chatMenu;id('roomCall').onclick=function(){startCall(false);};id('roomVideo').onclick=function(){startCall(true);};
@@ -1812,7 +1850,7 @@ document.addEventListener('click',function(e){if(e.target.closest('a.textlink'))
 if(a==='adminban'){moderateUser(i,'ban',!(t.textContent.indexOf('Снять бан')>=0));return;}if(a==='adminpermaban'){moderateUser(i,'permaban',!(t.textContent.indexOf('Снять пермач')>=0));return;}if(a==='adminmute'){moderateUser(i,'mute',!(t.textContent.indexOf('Снять мут')>=0));return;}if(a==='admindeluser'){if(!S.user||S.user.role!=='admin'||guest()||i.toLowerCase()===me().toLowerCase())return;dlg({title:'Удалить аккаунт @'+i+'?',text:'Аккаунт будет удалён без возможности восстановления. Также удалятся его публикации, комментарии, лайки, репосты, видео, истории, сообщения и связанные медиафайлы.',ok:'Удалить навсегда',danger:true}).then(async function(r){if(!r||!r.ok)return;var b=t;b.disabled=true;try{var d=await sb.functions.invoke('anonet-auth',{body:{action:'admin_delete_user',target_username:i}});if(d.error||!d.data||!d.data.ok){b.disabled=false;var code=d.data&&d.data.error;var msg=code==='cannot_delete_admin'?'Нельзя удалить аккаунт администратора':code==='cannot_delete_self'?'Нельзя удалить собственный аккаунт':code==='user_not_found'?'Аккаунт уже не найден':code==='account_data_lookup_failed'?'Не удалось получить связанные данные аккаунта':code==='account_data_delete_failed'?'Не удалось удалить связанные данные':code==='account_media_delete_failed'?'Не удалось удалить медиафайлы':code==='account_profile_delete_failed'?'Не удалось удалить профиль':code==='auth_account_delete_failed'?'Профиль удалён, но учётная запись авторизации не удалена — нужна проверка Supabase':(d.data&&d.data.details)||'Не удалось удалить аккаунт. Проверь журнал Supabase.';toast(msg,'err');return;}toast(d.data.media_cleanup_warning?'Аккаунт удалён, но некоторые медиафайлы не удалось очистить':'Аккаунт @'+i+' и связанные данные удалены',d.data.media_cleanup_warning?'warn':'ok');loadAdmin();loadFeed(true);loadVideos();loadUsers();}catch(e){b.disabled=false;toast('Ошибка соединения при удалении аккаунта','err');}});return;}if(a==='admindelpost'){if(!S.user||S.user.role!=='admin')return;dlg({title:'Удалить публикацию?',text:'Публикация будет удалена из общей ленты.',ok:'Удалить',danger:true}).then(async function(r){if(!r||!r.ok)return;var d=await sb.functions.invoke('anonet-auth',{body:{action:'admin_delete_post',post_id:i}});if(d.error||!d.data||!d.data.ok)toast('Не удалось удалить публикацию: нет прав или ошибка сервера','err');else{toast('Публикация удалена','ok');loadAdmin();loadFeed(true);}});return;}
 if(a==='logout'){if(S.mustChangePassword){toast('Сначала задай новый пароль','warn');editProfile(true);return;}closeSheet();dlg({title:'Выйти из Friends.Sky?',text:guest()?'Гостевая сессия закроется.':(S.user&&S.user.anon?'Анонимный аккаунт живёт только в этом браузере. Без пароля вход обратно невозможен.':'Данные аккаунта останутся в сети.'),ok:'Выйти',danger:true}).then(async function(r){if(!r||!r.ok)return;try{var so=await sb.auth.signOut({scope:'local'});if(so.error)throw so.error;bye(true);toast('Ты вышел из аккаунта','ok');}catch(e){toast('Не удалось завершить сеанс. Попробуй ещё раз.','err');}});return;}
 if(a==='guestregister'){bye(true);setTimeout(function(){var t=qs('.atab[data-m="reg"]');if(t)t.click();},80);return;}if(a==='guestlogin'){bye(true);anon();return;}
-if(a==='refeed'){loadFeed(true);return;}if(a==='reusers'){loadUsers();return;}
+if(a==='refeed'){loadFeed(true);return;}if(a==='reusers'){loadUsers();return;}if(a==='newgroup'){closeSheet();createGroup();return;}if(a==='newchannel'){closeSheet();createChannel();return;}if(a==='spaceinfo'){spaceInfo(i);return;}
 if(a==='like'){like(i);return;}if(a==='repost'){repost(i);return;}
 if(a==='open'){closeSheet();setTimeout(function(){openPost(i);},sheetOn?120:0);return;}
 if(a==='pmenu'){postMenu(i);return;}if(a==='delpost'){delPost(i);return;}if(a==='delcmt'){delCmt(i);return;}
