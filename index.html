@@ -602,6 +602,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .lact:active{background-color:var(--m3-surface-container-high)}
 .lact.liked{background-color:var(--like-bg);color:var(--like);border:0}
 
+.chat-head-actions .chat-return{background:var(--m3-surface-container);color:var(--m3-on-surface)}
 /* split chat workspace */
 .chat-list-pane{display:flex;flex-direction:column;min-width:0;min-height:0}
 .chat-head{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;min-height:58px;border-bottom:1px solid var(--line);background:var(--m3-surface)}
@@ -909,6 +910,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
    <section class="view" id="v-chats">
     <div class="chat-list-pane">
      <div class="chat-head"><h2>Чаты</h2><div class="chat-head-actions">
+      <button class="ico chat-return" id="chatReturn" aria-label="Вернуться в социальную сеть" title="Вернуться в ленту"><svg class="ic"><use href="#i-home"/></svg></button>
       <button class="ico" id="chatSettings" aria-label="Настройки"><svg class="ic"><use href="#i-cog"/></svg></button>
       <button class="ico primary" id="chatNew" aria-label="Новый чат"><svg class="ic"><use href="#i-plus"/></svg></button>
      </div></div>
@@ -1773,7 +1775,7 @@ qa('.chip[data-f]').forEach(function(c){c.onclick=function(){S.filter=c.dataset.
 id('feedSearch').addEventListener('input',deb(function(e){S.q=e.target.value.trim();loadFeed(true);},400));
 id('feedMore').onclick=function(){loadFeed(false);};
 id('chatSearch').addEventListener('input',deb(renderUsers,150));
-id('chatSettings').onclick=function(){settings();};id('chatNew').onclick=id('chatEmptyNew').onclick=function(){id('chatSearch').focus();id('chatSearch').scrollIntoView({behavior:'smooth',block:'nearest'});};
+id('chatSettings').onclick=function(){settings();};id('chatReturn').onclick=function(){setTab('feed');};id('chatNew').onclick=id('chatEmptyNew').onclick=function(){id('chatSearch').focus();id('chatSearch').scrollIntoView({behavior:'smooth',block:'nearest'});};
 id('vmFeed').onclick=function(){setVMode('feed');};id('vmGrid').onclick=function(){setVMode('grid');};id('vmLong').onclick=function(){setVMode('long');};
 id('vSound').onclick=toggleVMute;id('vRefresh').onclick=function(){hap();loadVideos();};
 id('roomBack').onclick=closeRoom;id('roomAv').onclick=function(){var u=S.peer;if(u){closeRoom();openUserProfile(u);}};id('stAv').onclick=function(){var u=SV.a;if(u){closeStory();openUserProfile(u);}};id('roomMenu').onclick=chatMenu;id('roomCall').onclick=function(){startCall(false);};id('roomVideo').onclick=function(){startCall(true);};
