@@ -1054,7 +1054,7 @@ if(!window.supabase||!window.supabase.createClient){id('boot').classList.add('on
 var sb=window.supabase.createClient('https://ivvklbhmmzenpsowwhyk.supabase.co','sb_publishable_GddmUPNM1xlB9o5VNj62Sg_jBX1z5V6',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 var PAGE=12,NRE=/^[a-zA-Z0-9_]{3,20}$/;
 var QUAL={eco:{w:256,h:192,fps:3,q:.36},normal:{w:320,h:240,fps:5,q:.42},high:{w:400,h:300,fps:7,q:.46}};
-var replyTarget=null;var draftSaveTimer=null;var draftKey='';
+var replyTarget=null;var draftSaveTimer=null;var draftKey='';var selectedQuote='';
 var S={user:null,tab:'feed',posts:[],page:0,done:false,filter:'all',q:'',likes:{},reposts:{},cc:{},
 users:[],uhtml:'',blocked:[],online:{},peer:null,msgs:[],sig:'',last:{},unread:{},read:{},top:0,first:true,
 videos:[],vlikes:{},vseen:{},vmute:true,vmode:'feed',stories:{},seen:{},my:[],myv:[],pt:'posts',
@@ -1634,8 +1634,8 @@ var space=S.space,tmp={id:'t'+Date.now(),sender:me(),receiver:S.peer,text:t,imag
 try{var r;if(space){var table=space.kind==='group'?'chat_group_messages':'chat_channel_messages',key=space.kind==='group'?'group_id':'channel_id',payload={};payload[key]=space.id;payload.sender=me();payload.text=t;payload.image=image||'';payload.reply_to=replyId;r=await sb.from(table).insert([payload]).select().single();}else{r=await sb.from('messages').insert([{sender:me(),receiver:S.peer,text:t,image:image||'',reply_to:replyId}]).select().single();}
 if(r.error)throw r.error;S.msgs=S.msgs.filter(function(m){return m.id!==tmp.id;});if(r.data)S.msgs.push(r.data);if(replyId)clearReply();if(draftKey)sb.from('chat_drafts').upsert({username:me(),conversation_key:draftKey,content:'',updated_at:new Date().toISOString()},{onConflict:'username,conversation_key'});S.sig='';renderMsgs(true);if(!space){markRead(S.peer);inbox();}}
 catch(e){S.msgs=S.msgs.filter(function(m){return m.id!==tmp.id;});renderMsgs(true);inp.value=t;toast('Сообщение не отправлено','err');}}
-function msgMenu(i){var m=fmsg(i);if(!m)return;var mine=m.sender===me(),selected=String(window.getSelection?window.getSelection():'').trim();
-sheet('Сообщение',row('mreply',i,'Ответить','','reply')+(selected?row('quoteSelection',i,'Ответить цитатой выделенного текста','','quote'):'')+row('reactmenu',i,'Поставить реакцию','','smile')+row('mcopy',i,'Копировать текст','','copy')+row('forward',i,'Переслать','','forward')+(m.image&&m.image.indexOf('audio:')!==0&&m.image.indexOf('circle:')!==0?row('mzoom',i,'Открыть медиа','','image'):'')+(mine?row('medit',i,'Изменить','','edit'):'')+(mine?row('mdel',i,'Удалить у обоих','','trash',true):''));}
+function msgMenu(i){var m=fmsg(i);if(!m)return;var mine=m.sender===me();selectedQuote=String(window.getSelection?window.getSelection():'').trim();
+sheet('Сообщение',row('mreply',i,'Ответить','','reply')+(selectedQuote?row('quoteSelection',i,'Ответить цитатой выделенного текста','','quote'):'')+row('reactmenu',i,'Поставить реакцию','','smile')+row('mcopy',i,'Копировать текст','','copy')+row('forward',i,'Переслать','','forward')+(m.image&&m.image.indexOf('audio:')!==0&&m.image.indexOf('circle:')!==0?row('mzoom',i,'Открыть медиа','','image'):'')+(mine?row('medit',i,'Изменить','','edit'):'')+(mine?row('mdel',i,'Удалить у обоих','','trash',true):''));}
 async function editMsg(i){var m=fmsg(i);if(!m||m.sender!==me())return;closeSheet();
 var d=await dlg({title:'Изменить сообщение',text:'Новый текст заменит старый у обоих.',input:true,value:m.text||'',ok:'Сохранить'});if(!d||!d.ok)return;
 var nx=(d.value||'').trim();if(!nx){toast('Пустое сообщение нельзя','warn');return;}var old=m.text;m.text=nx;S.sig='';renderMsgs(false);
@@ -1879,7 +1879,7 @@ if(a==='dm'){closeSheet();openRoom(i);return;}if(a==='uprofile'){closeSheet();op
 if(a==='calla'){closeSheet();if(S.peer!==i)openRoom(i);setTimeout(function(){startCall(false);},250);return;}
 if(a==='callv'){closeSheet();if(S.peer!==i)openRoom(i);setTimeout(function(){startCall(true);},250);return;}
 if(a==='clear'){clearChat();return;}
-if(a==='mreply'){setReply(i);closeSheet();return;}if(a==='quoteSelection'){var selected=String(window.getSelection?window.getSelection():'').trim();setReply(i);id('msgInput').value='> '+selected+'\n'+id('msgInput').value;id('msgInput').dispatchEvent(new Event('input'));closeSheet();return;}if(a==='reactmenu'){reactionMenu(i);return;}if(a==='react'){var em=t.dataset.emoji;closeSheet();reactMsg(i,em);return;}if(a==='forward'){forwardMsg(i);return;}if(a==='forwardto'){doForward(i);return;}if(a==='fmt'){applyFormat(i);return;}if(a==='mcopy'){var mc=fmsg(i);closeSheet();if(mc)cp(mc.text||'').then(function(ok){toast(ok?'Скопировано':'Копирование недоступно',ok?'ok':'warn');});return;}
+if(a==='mreply'){setReply(i);closeSheet();return;}if(a==='quoteSelection'){setReply(i);id('msgInput').value='> '+selectedQuote+'\n'+id('msgInput').value;id('msgInput').dispatchEvent(new Event('input'));closeSheet();return;}if(a==='reactmenu'){reactionMenu(i);return;}if(a==='react'){var em=t.dataset.emoji;closeSheet();reactMsg(i,em);return;}if(a==='forward'){forwardMsg(i);return;}if(a==='forwardto'){doForward(i);return;}if(a==='fmt'){applyFormat(i);return;}if(a==='mcopy'){var mc=fmsg(i);closeSheet();if(mc)cp(mc.text||'').then(function(ok){toast(ok?'Скопировано':'Копирование недоступно',ok?'ok':'warn');});return;}
 if(a==='mzoom'){var mz=fmsg(i);closeSheet();if(mz)zoom(mz.image,/\.(mp4|webm|mov|ogg)$/i.test(mz.image));return;}
 if(a==='medit'){editMsg(i);return;}if(a==='mdel'){delMsg(i);return;}
 if(a==='addshort'){closeSheet();setTimeout(function(){uploadSheet('short');},130);return;}
