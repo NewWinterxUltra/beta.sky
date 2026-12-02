@@ -1506,10 +1506,12 @@ S.last=last;S.unread=un;if(newest>S.top)S.top=newest;
 if(S.first)S.first=false;else if(fresh.length){Snd.recv();hap(12);toast('Новое от @'+fresh[0].sender,'info','Открыть',function(){openRoom(fresh[0].sender);});}
 paintUnread();if(S.tab==='chats'&&!S.roomOpen)renderUsers();}catch(e){}}
 function paintUnread(){var t=0;Object.keys(S.unread).forEach(function(k){t+=S.unread[k];});['tabBadge','sideBadge'].forEach(function(k){var b=id(k);if(!b)return;if(t>0){b.style.display='inline-flex';b.textContent=t>99?'99+':''+t;}else b.style.display='none';});}
-function renderUsers(){var b=id('chatList');if(!b)return;var q=(id('chatSearch').value||'').toLowerCase().replace(/^@/,'');
-var l=S.users.filter(function(u){return S.blocked.indexOf(u.username)<0&&(!q||u.username.toLowerCase().indexOf(q)>=0);});
+function renderUsers(){var b=id('chatList');if(!b)return;var q=(id('chatSearch').value||'').toLowerCase().trim().replace(/^@/,'');
+if(!q){var prompt='<div class="empty">'+ic('search')+'<b>Найти собеседника</b>Введи ник пользователя в поиск выше, чтобы начать переписку.</div>';if(prompt!==S.uhtml){S.uhtml=prompt;b.innerHTML=prompt;}return;}
+if(q.length<2){var shortq='<div class="empty">'+ic('search')+'<b>Продолжи ввод ника</b>Введи ещё хотя бы один символ.</div>';if(shortq!==S.uhtml){S.uhtml=shortq;b.innerHTML=shortq;}return;}
+var l=S.users.filter(function(u){return S.blocked.indexOf(u.username)<0&&u.username.toLowerCase().indexOf(q)>=0;});
 l.sort(function(x,y){var a=S.last[x.username]?S.last[x.username].ts:0,c=S.last[y.username]?S.last[y.username].ts:0;if(c!==a)return c-a;var oa=S.online[x.username]?1:0,ob=S.online[y.username]?1:0;if(ob!==oa)return ob-oa;return x.username.localeCompare(y.username);});
-var h;if(!l.length)h='<div class="empty">'+ic('user')+'<b>Никого не найдено</b>'+(q?'Измени запрос.':'Позови друзей в anon.net.')+'</div>';
+var h;if(!l.length)h='<div class="empty">'+ic('user')+'<b>Никого не найдено</b>Проверь написание ника и попробуй ещё раз.</div>';
 else h=l.map(function(u){var la=S.last[u.username],pv=la?(la.mine?'Вы: ':'')+la.text:(u.bio||'В сети');if(pv.length>44)pv=pv.slice(0,44)+'…';var n=S.unread[u.username]||0;
 return '<div class="urow" data-act="dm" data-id="'+esc(u.username)+'"><div class="avw" data-act="uprofile" data-id="'+esc(u.username)+'">'+av(u.username,u.avatar,'a48')+'<span class="dot'+(S.online[u.username]?' on':'')+'"></span></div><div class="mid"><b>@'+esc(u.username)+'</b><p>'+esc(pv)+'</p></div><div class="end"><i>'+(la?esc(ago(new Date(la.ts).toISOString())):'новый')+'</i>'+(n?'<span class="badge">'+(n>99?'99+':n)+'</span>':'')+'</div></div>';}).join('');
 if(h===S.uhtml)return;S.uhtml=h;b.innerHTML=h;}
