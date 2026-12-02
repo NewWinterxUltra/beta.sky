@@ -745,6 +745,13 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 @keyframes viewInB{from{opacity:0;transform:translateX(-32px)}}
 
 @media(min-width:900px){
+ #app.chat-layout.chat-room-open #chatEmptyPane{display:none}
+ #app.chat-layout #chatList .urow.active{background:var(--m3-surface-container-high)}
+ #app.chat-layout #room{inset:0 0 0 360px;left:360px;right:0;width:auto;height:100dvh;z-index:45;border-left:1px solid var(--line);display:none}
+ #app.chat-layout #room.on{display:flex}
+ #app.chat-layout #roomBack{display:none}
+}
+@media(min-width:900px){
  #app.chat-layout #sidebar{display:none}
  #app.chat-layout #main{width:100%;min-width:0}
  #app.chat-layout #topbar,#app.chat-layout #tabbar,#app.chat-layout #fab{display:none!important}
@@ -1504,24 +1511,24 @@ if(!last[o]||ts>last[o].ts)last[o]={ts:ts,text:m.text||(m.image?'🖼 Фото':
 if(m.receiver===me()){if(ts>(S.read[o]||0)&&o!==S.peer)un[o]=(un[o]||0)+1;if(ts>S.top){if(!S.first)fresh.push(m);if(ts>newest)newest=ts;}}});
 S.last=last;S.unread=un;if(newest>S.top)S.top=newest;
 if(S.first)S.first=false;else if(fresh.length){Snd.recv();hap(12);toast('Новое от @'+fresh[0].sender,'info','Открыть',function(){openRoom(fresh[0].sender);});}
-paintUnread();if(S.tab==='chats'&&!S.roomOpen)renderUsers();}catch(e){}}
+paintUnread();if(S.tab==='chats')renderUsers();}catch(e){}}
 function paintUnread(){var t=0;Object.keys(S.unread).forEach(function(k){t+=S.unread[k];});['tabBadge','sideBadge'].forEach(function(k){var b=id(k);if(!b)return;if(t>0){b.style.display='inline-flex';b.textContent=t>99?'99+':''+t;}else b.style.display='none';});}
 function renderUsers(){var b=id('chatList');if(!b)return;var q=(id('chatSearch').value||'').toLowerCase().trim().replace(/^@/,'');
-if(!q){var prompt='<div class="empty">'+ic('search')+'<b>Найти собеседника</b>Введи ник пользователя в поиск выше, чтобы начать переписку.</div>';if(prompt!==S.uhtml){S.uhtml=prompt;b.innerHTML=prompt;}return;}
-if(q.length<2){var shortq='<div class="empty">'+ic('search')+'<b>Продолжи ввод ника</b>Введи ещё хотя бы один символ.</div>';if(shortq!==S.uhtml){S.uhtml=shortq;b.innerHTML=shortq;}return;}
-var l=S.users.filter(function(u){return S.blocked.indexOf(u.username)<0&&u.username.toLowerCase().indexOf(q)>=0;});
+var l=S.users.filter(function(u){if(S.blocked.indexOf(u.username)>=0)return false;if(q)return q.length>=2&&u.username.toLowerCase().indexOf(q)>=0;return !!S.last[u.username];});
 l.sort(function(x,y){var a=S.last[x.username]?S.last[x.username].ts:0,c=S.last[y.username]?S.last[y.username].ts:0;if(c!==a)return c-a;var oa=S.online[x.username]?1:0,ob=S.online[y.username]?1:0;if(ob!==oa)return ob-oa;return x.username.localeCompare(y.username);});
-var h;if(!l.length)h='<div class="empty">'+ic('user')+'<b>Никого не найдено</b>Проверь написание ника и попробуй ещё раз.</div>';
-else h=l.map(function(u){var la=S.last[u.username],pv=la?(la.mine?'Вы: ':'')+la.text:(u.bio||'В сети');if(pv.length>44)pv=pv.slice(0,44)+'…';var n=S.unread[u.username]||0;
-return '<div class="urow" data-act="dm" data-id="'+esc(u.username)+'"><div class="avw" data-act="uprofile" data-id="'+esc(u.username)+'">'+av(u.username,u.avatar,'a48')+'<span class="dot'+(S.online[u.username]?' on':'')+'"></span></div><div class="mid"><b>@'+esc(u.username)+'</b><p>'+esc(pv)+'</p></div><div class="end"><i>'+(la?esc(ago(new Date(la.ts).toISOString())):'новый')+'</i>'+(n?'<span class="badge">'+(n>99?'99+':n)+'</span>':'')+'</div></div>';}).join('');
+var h;if(!q&&!l.length)h='<div class="empty">'+ic('chat')+'<b>Пока нет чатов</b>Найди пользователя по нику, чтобы начать переписку.</div>';
+else if(q.length===1)h='<div class="empty">'+ic('search')+'<b>Продолжи ввод ника</b>Введи ещё хотя бы один символ.</div>';
+else if(!l.length)h='<div class="empty">'+ic('user')+'<b>Никого не найдено</b>Проверь написание ника и попробуй ещё раз.</div>';
+else h=l.map(function(u){var la=S.last[u.username],pv=la?(la.mine?'Вы: ':'')+la.text:(u.bio||'Найденный пользователь');if(pv.length>44)pv=pv.slice(0,44)+'…';var n=S.unread[u.username]||0;
+return '<div class="urow'+(S.peer===u.username?' active':'')+'" data-act="dm" data-id="'+esc(u.username)+'"><div class="avw" data-act="uprofile" data-id="'+esc(u.username)+'">'+av(u.username,u.avatar,'a48')+'<span class="dot'+(S.online[u.username]?' on':'')+'"></span></div><div class="mid"><b>@'+esc(u.username)+'</b><p>'+esc(pv)+'</p></div><div class="end"><i>'+(la?esc(ago(new Date(la.ts).toISOString())):'')+'</i>'+(n?'<span class="badge">'+(n>99?'99+':n)+'</span>':'')+'</div></div>';}).join('');
 if(h===S.uhtml)return;S.uhtml=h;b.innerHTML=h;}
 function markRead(p){S.read[p]=Date.now();delete S.unread[p];try{localStorage.setItem('anon_read',JSON.stringify(S.read));}catch(e){}paintUnread();}
-function openRoom(u){if(!u||u===me())return;if(!need())return;S.peer=u;S.msgs=[];S.sig='';S.roomOpen=true;hap();
+function openRoom(u){if(!u||u===me())return;if(!need())return;S.peer=u;S.msgs=[];S.sig='';S.roomOpen=true;id('app').classList.add('chat-room-open');renderUsers();hap();
 id('room').classList.add('on');id('roomName').textContent='@'+u;var f=null;for(var k=0;k<S.users.length;k++)if(S.users[k].username===u)f=S.users[k];
 avp(id('roomAv'),u,f?f.avatar:'');id('roomDot').classList.toggle('on',!!S.online[u]);id('roomStatus').textContent=S.online[u]?'в сети':'не в сети';id('typing').innerHTML='';
 id('msgs').innerHTML='<div class="sk" style="height:44px;width:62%"></div><div class="sk" style="height:44px;width:48%;align-self:flex-end"></div>';
 markRead(u);loadMsgs(true);clearInterval(S.chatPoll);S.chatPoll=setInterval(function(){if(document.hidden||C.state==='active')return;loadMsgs(false);},4000);}
-function closeRoom(){if(!S.roomOpen)return;var old=S.peer;S.roomOpen=false;S.peer=null;clearInterval(S.chatPoll);id('room').classList.remove('on');id('jump').classList.remove('on');id('typing').innerHTML='';
+function closeRoom(){if(!S.roomOpen)return;var old=S.peer;S.roomOpen=false;S.peer=null;id('app').classList.remove('chat-room-open');clearInterval(S.chatPoll);id('room').classList.remove('on');id('jump').classList.remove('on');id('typing').innerHTML='';
 if(old&&C.peer!==old)drop('anon-sig-'+old);if(S.tab==='chats')renderUsers();}
 async function loadMsgs(force){if(!S.peer)return;var p=S.peer;
 try{var a=await sb.from('messages').select('*').eq('sender',me()).eq('receiver',p).order('created_at',{ascending:false}).limit(150);
