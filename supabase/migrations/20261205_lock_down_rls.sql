@@ -1,4 +1,5 @@
 -- Lock down row level security.
+-- Applied to project ivvklbhmmzenpsowwhyk on 2026-12-05 as migration "lock_down_rls" (dry run: 43/43 checks ok).
 -- Before this migration every table except a few had one policy "ALL ... using (true) with check (true)",
 -- so anyone holding the public anon key could read private messages, read users.password / contact_email,
 -- rewrite users.auth_user_id (and act as another user), delete other people's posts, groups and channels.
@@ -361,6 +362,15 @@ create policy chat_message_reactions_insert_own on public.chat_message_reactions
   with check (user_name = (select public.anonet_current_username()) and public.anonet_can_see_message(scope, message_id));
 create policy chat_message_reactions_delete_own on public.chat_message_reactions for delete to authenticated
   using (user_name = (select public.anonet_current_username()));
+
+-- ---------------------------------------------------------------- table privileges
+-- drafts and reactions never had select/insert/update/delete grants, so cloud drafts and message
+-- reactions silently failed for everyone. Guests (anon) only read; nobody may truncate (it bypasses RLS).
+revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
+revoke insert, update, delete on public.posts, public.comments, public.post_likes, public.post_reposts,
+  public.stories, public.videos, public.video_likes, public.messages, public.chat_groups, public.chat_group_members,
+  public.chat_group_messages, public.chat_channels, public.chat_channel_members, public.chat_channel_messages from anon;
+grant select, insert, update, delete on public.chat_drafts, public.chat_message_reactions to authenticated;
 
 -- ---------------------------------------------------------------- invite preview
 -- a member who opens an old (reset) link still lands in the group instead of "invite is invalid"

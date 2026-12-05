@@ -84,6 +84,9 @@ begin
   insert into rls_results(name, outcome) values ('cannot subscribe someone else', e);
   select count(*) into n from public.chat_drafts where username = a;
   insert into rls_results(name, outcome) values ('cannot read others drafts', case when n = 0 then 'ok' else 'FAIL' end);
+  insert into public.chat_drafts(username, conversation_key, content, updated_at) values (b, 'rls:own', 'mine', now())
+    on conflict (username, conversation_key) do update set content = excluded.content; get diagnostics n = row_count;
+  insert into rls_results(name, outcome) values ('can save own draft', case when n = 1 then 'ok' else 'FAIL' end);
   ok := public.anonet_increment_video_views(v);
   insert into rls_results(name, outcome) values ('video view counted', case when ok then 'ok' else 'FAIL' end);
   insert into public.chat_message_reactions(scope, message_id, user_name, emoji) values ('direct', dm, b, '👍'); get diagnostics n = row_count;
@@ -110,6 +113,8 @@ begin
   insert into rls_results(name, outcome) values ('sender sees read tick', case when n = 1 then 'ok' else 'FAIL' end);
   update public.messages set text = 'edited', edited_at = now() where id = dm; get diagnostics n = row_count;
   insert into rls_results(name, outcome) values ('sender edits dm', case when n = 1 then 'ok' else 'FAIL' end);
+  select count(*) into n from public.chat_message_reactions where message_id = dm;
+  insert into rls_results(name, outcome) values ('sender sees reaction', case when n = 1 then 'ok' else 'FAIL' end);
 
   ---------------- as C: join by link
   execute 'reset role';
@@ -118,6 +123,8 @@ begin
   execute 'set local role authenticated';
   select count(*) into n from public.messages where id = dm;
   insert into rls_results(name, outcome) values ('third party cannot read dm', case when n = 0 then 'ok' else 'FAIL' end);
+  select count(*) into n from public.chat_message_reactions where message_id = dm;
+  insert into rls_results(name, outcome) values ('third party cannot see dm reaction', case when n = 0 then 'ok' else 'FAIL' end);
   perform public.chat_group_join(tok);
   select count(*) into n from public.chat_group_messages where group_id = g;
   insert into rls_results(name, outcome) values ('joined member reads group', case when n = 1 then 'ok' else 'FAIL' end);
@@ -142,8 +149,12 @@ begin
   begin perform contact_email from public.users limit 1; e := 'FAIL read';
   exception when others then e := 'ok'; end;
   insert into rls_results(name, outcome) values ('anon cannot read emails', e);
-  delete from public.posts where id = p; get diagnostics n = row_count;
-  insert into rls_results(name, outcome) values ('anon cannot delete posts', case when n = 0 then 'ok' else 'FAIL' end);
+  begin delete from public.posts where id = p; get diagnostics n = row_count; e := case when n = 0 then 'ok' else 'FAIL deleted' end;
+  exception when others then e := 'ok'; end;
+  insert into rls_results(name, outcome) values ('anon cannot delete posts', e);
+  begin insert into public.posts(author_username, content) values (a, 'anon post'); e := 'FAIL inserted';
+  exception when others then e := 'ok'; end;
+  insert into rls_results(name, outcome) values ('anon cannot publish', e);
   execute 'reset role';
 end $t$;
 
