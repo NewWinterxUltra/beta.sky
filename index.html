@@ -1012,7 +1012,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
    <div id="tbActions">
     <button class="ico" id="btnNotif" aria-label="Уведомления" style="display:none"><svg class="ic"><use href="#i-bell"/></svg><span class="badge" id="tbNotif" style="display:none">0</span></button>
     <button class="ico" id="btnSaved" aria-label="Сохранённые"><svg class="ic"><use href="#i-bookmark"/></svg><span class="badge" id="tbSaved" style="display:none">0</span></button>
-    <button class="ico" id="btnSearch" aria-label="Поиск"><svg class="ic"><use href="#i-search"/></svg></button>
+    
     <button class="ico" id="btnRefresh" aria-label="Обновить"><svg class="ic"><use href="#i-refresh"/></svg></button>
     <button class="ico" id="btnSound" aria-label="Звук"><svg class="ic"><use href="#i-spk"/></svg></button>
     <button class="ico" data-go="profile" aria-label="Профиль" style="padding:0"><span class="av a36" id="tbAv" style="border-radius:12px">?</span></button>
@@ -2246,7 +2246,7 @@ qa('[data-go]').forEach(function(n){n.addEventListener('click',function(){setTab
 id('sideProfile').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();setTab('profile');}});
 id('btnSound').onclick=function(){S.sound=!S.sound;localStorage.setItem('an_sound',S.sound?'1':'0');if(!S.sound)Snd.stopRing();else{Snd.res();Snd.ok();}paintSound();toast(S.sound?'Звук включён':'Звук выключен','info');};
 id('btnRefresh').onclick=function(){hap();if(S.tab==='feed'){syncLikes();loadFeed(true);loadStories();}else if(S.tab==='chats')loadUsers();else if(S.tab==='profile')loadProfile();else loadVideos();};
-id('btnSearch').onclick=function(){if(S.tab==='feed'){id('feedSearch').focus();}else if(S.tab==='chats')id('chatSearch').focus();};
+(id('btnSearch')||{}).onclick=function(){if(S.tab==='feed'){id('feedSearch').focus();}else if(S.tab==='chats')id('chatSearch').focus();};
 id('fab').onclick=function(){hap();
 if(S.tab==='feed')composer();
 else if(S.tab==='memes')memeComposer();
