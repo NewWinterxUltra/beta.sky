@@ -873,6 +873,9 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .lact.saved{border-color:rgba(0,217,255,.4);background:rgba(0,217,255,.1)}
 .vr.saved{color:var(--cyan)}
 .spop .ic{animation:vHeart .55s cubic-bezier(.2,1.6,.4,1)}
+#btnSaved{position:relative}
+#btnSaved .badge{position:absolute;top:1px;right:-1px;left:auto;min-width:17px;height:17px;padding:0 4px;font-size:10px;animation:badgePop .35s cubic-bezier(.2,1.7,.4,1)}
+.meme .pacts{padding:14px 0 0;flex-wrap:wrap}
 .memelist{padding:6px 12px 110px;display:flex;flex-direction:column;gap:16px;max-width:680px;margin:0 auto}
 .meme{background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden}
 .meme>img{display:block;width:100%;max-height:560px;object-fit:contain;background:#000}
@@ -967,7 +970,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
   <div class="snav on" data-go="feed"><svg class="ic"><use href="#i-home"/></svg>Лента</div>
   <div class="snav" data-go="video"><svg class="ic"><use href="#i-film"/></svg>net.moments</div>
   <div class="snav" data-go="memes"><svg class="ic"><use href="#i-meme"/></svg>local.memes</div>
-  <div class="snav" data-go="saved"><svg class="ic"><use href="#i-bookmark"/></svg>Сохранённые</div>
+  <div class="snav" data-go="saved"><svg class="ic"><use href="#i-bookmark"/></svg>Сохранённые<span class="badge" id="sideSaved" style="display:none">0</span></div>
   <div class="snav" data-go="chats"><svg class="ic"><use href="#i-chat"/></svg>Сообщения<span class="badge" id="sideBadge" style="display:none">0</span></div>
   <div class="snav" id="sideAdmin" data-go="admin" style="display:none"><svg class="ic"><use href="#i-cog"/></svg>Админ-панель</div>
   <div class="snav out" data-act="logout"><svg class="ic"><use href="#i-out"/></svg>Выйти</div>
@@ -980,7 +983,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
    <div id="tbSub"></div>
    <div style="flex:1"></div>
    <div id="tbActions">
-    <button class="ico" id="btnSaved" aria-label="Сохранённые"><svg class="ic"><use href="#i-bookmark"/></svg></button>
+    <button class="ico" id="btnSaved" aria-label="Сохранённые"><svg class="ic"><use href="#i-bookmark"/></svg><span class="badge" id="tbSaved" style="display:none">0</span></button>
     <button class="ico" id="btnSearch" aria-label="Поиск"><svg class="ic"><use href="#i-search"/></svg></button>
     <button class="ico" id="btnRefresh" aria-label="Обновить"><svg class="ic"><use href="#i-refresh"/></svg></button>
     <button class="ico" id="btnSound" aria-label="Звук"><svg class="ic"><use href="#i-spk"/></svg></button>
@@ -1057,7 +1060,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
    </section>
    <section class="view" id="v-saved">
     <div style="padding:18px 16px 10px"><h2 style="font-size:20px;font-weight:800">Сохранённые</h2><p class="muted" style="font-size:12px;margin-top:5px">Видео и посты, которые ты отложил на потом</p></div>
-    <div class="svtabs"><button class="chip on" id="svV">Видео</button><button class="chip" id="svP">Посты</button></div>
+    <div class="svtabs"><button class="chip on" id="svV">Видео</button><button class="chip" id="svP">Посты</button><button class="chip" id="svM">Мемы</button></div>
     <div class="svlist" id="savedList"></div>
    </section>
    <section class="view" id="v-admin">
@@ -1360,7 +1363,9 @@ async function syncLikes(){if(guest())return;try{
 var a=await sb.from('post_likes').select('post_id').eq('username',me());S.likes={};(a.data||[]).forEach(function(x){S.likes[x.post_id]=1;});
 var b=await sb.from('post_reposts').select('post_id').eq('username',me());S.reposts={};(b.data||[]).forEach(function(x){S.reposts[x.post_id]=1;});
 var c=await sb.from('video_likes').select('video_id').eq('username',me());S.vlikes={};(c.data||[]).forEach(function(x){S.vlikes[x.video_id]=1;});}catch(e){}
-try{var d=await sb.from('saved_items').select('kind,item_id').eq('username',me());S.saves={post:{},video:{}};(d.data||[]).forEach(function(x){if(S.saves[x.kind])S.saves[x.kind][x.item_id]=1;});}catch(e){}}
+try{var d=await sb.from('saved_items').select('kind,item_id').eq('username',me());S.saves={post:{},video:{},meme:{}};(d.data||[]).forEach(function(x){if(S.saves[x.kind])S.saves[x.kind][x.item_id]=1;});}catch(e){}
+try{var ml=await sb.from('meme_likes').select('meme_id').eq('username',me());S.mlikes={};(ml.data||[]).forEach(function(x){S.mlikes[x.meme_id]=1;});var mr=await sb.from('meme_reposts').select('meme_id').eq('username',me());S.mreposts={};(mr.data||[]).forEach(function(x){S.mreposts[x.meme_id]=1;});}catch(e){}
+paintSaveCount();}
 async function loadFeed(reset){if(reset){S.page=0;S.done=false;S.posts=[];id('feedList').innerHTML=skel(3,70);}
 try{var q=sb.from('posts').select('*');
 if(S.filter==='top')q=q.order('likes',{ascending:false}).order('created_at',{ascending:false});else q=q.order('created_at',{ascending:false});
@@ -1588,66 +1593,104 @@ catch(e){toast('Не удалось удалить','err');loadVideos();}}
 
 /* ---------- Сохранённые + комментарии к видео ---------- */
 function isSaved(k,i){return !!(S.saves&&S.saves[k]&&S.saves[k][i]);}
+var VCK={t:'video_comments',k:'video_id'};
 function vcCount(i){return (S.vcc&&S.vcc[i])||0;}
 async function loadVCounts(ids){S.vcc=S.vcc||{};if(!ids||!ids.length)return;try{var r=await sb.from('video_comments').select('video_id').in('video_id',ids);if(r.error)return;var m={};ids.forEach(function(x){m[x]=0;});(r.data||[]).forEach(function(c){m[c.video_id]=(m[c.video_id]||0)+1;});for(var k in m)S.vcc[k]=m[k];}catch(e){}}
 function paintVC(i){qa('[data-vc="'+i+'"]').forEach(function(s){s.textContent=vcCount(i);});}
-function paintSaves(){qa('[data-act="psave"],[data-act="vsave"]').forEach(function(b){var k=b.dataset.act==='psave'?'post':'video',on=isSaved(k,b.dataset.id);b.classList.toggle('saved',on);var g=b.querySelector('svg');if(g)g.classList.toggle('fill',on);var sp=b.querySelector('[data-sl]');if(sp)sp.textContent=b.classList.contains('lact')?(on?'Сохранено':'Сохранить'):(on?'Сохр.':'Сохранить');});}
-async function toggleSave(k,i){if(!need())return;S.saves=S.saves||{post:{},video:{}};var was=isSaved(k,i);
-if(was)delete S.saves[k][i];else S.saves[k][i]=1;paintSaves();hap(12);
-qa('[data-act="'+(k==='post'?'psave':'vsave')+'"][data-id="'+i+'"]').forEach(function(b){if(!was){b.classList.remove('spop');void b.offsetWidth;b.classList.add('spop');setTimeout(function(){b.classList.remove('spop');},600);}});
+function saveTotal(){var n=0;['post','video','meme'].forEach(function(k){n+=Object.keys((S.saves&&S.saves[k])||{}).length;});return n;}
+function paintSaveCount(){var n=saveTotal(),t=n>99?'99+':String(n);['sideSaved','tbSaved'].forEach(function(x){var b=id(x);if(!b)return;var was=b.textContent;b.textContent=t;b.style.display=n?'':'none';if(n&&was!==t){b.style.animation='none';void b.offsetWidth;b.style.animation='';}});}
+function paintSaves(){qa('[data-act="psave"],[data-act="vsave"],[data-act="msave"]').forEach(function(b){var k=b.dataset.act==='psave'?'post':b.dataset.act==='msave'?'meme':'video',on=isSaved(k,b.dataset.id);b.classList.toggle('saved',on);var g=b.querySelector('svg');if(g)g.classList.toggle('fill',on);var sp=b.querySelector('[data-sl]');if(sp)sp.textContent=b.classList.contains('lact')?(on?'Сохранено':'Сохранить'):(on?'Сохр.':'Сохранить');});}
+async function toggleSave(k,i){if(!need())return;S.saves=S.saves||{post:{},video:{},meme:{}};var was=isSaved(k,i);
+if(was)delete S.saves[k][i];else S.saves[k][i]=1;paintSaves();paintSaveCount();hap(12);
+qa('[data-act="'+(k==='post'?'psave':k==='meme'?'msave':'vsave')+'"][data-id="'+i+'"]').forEach(function(b){if(!was){b.classList.remove('spop');void b.offsetWidth;b.classList.add('spop');setTimeout(function(){b.classList.remove('spop');},600);}});
 if(was)toast('Убрано из сохранённых','ok');else toast('Сохранено','ok','Открыть',function(){closeSheet();setTab('saved');});
 if(was&&S.tab==='saved')renderSaved();
 try{if(was){var d=await sb.from('saved_items').delete().eq('username',me()).eq('kind',k).eq('item_id',i);if(d.error)throw d.error;}
 else{var n=await sb.from('saved_items').insert([{username:me(),kind:k,item_id:i}]);if(n.error&&n.error.code!=='23505')throw n.error;}}
-catch(e){if(was)S.saves[k][i]=1;else delete S.saves[k][i];paintSaves();if(S.tab==='saved')renderSaved();toast('Не удалось','err');}}
+catch(e){if(was)S.saves[k][i]=1;else delete S.saves[k][i];paintSaves();paintSaveCount();if(S.tab==='saved')renderSaved();toast('Не удалось','err');}}
 S.svmode='video';
 async function loadSaved(){var b=id('savedList');if(!b)return;
 if(guest()){b.innerHTML='<div class="empty">'+ic('bookmark')+'<b>Войди, чтобы сохранять</b>Сохранённые видео и посты доступны в аккаунте.</div>';return;}
 b.innerHTML=skel(3,70);
 try{var r=await sb.from('saved_items').select('kind,item_id,created_at').eq('username',me()).order('created_at',{ascending:false}).limit(200);if(r.error)throw r.error;var rows=r.data||[];
 var vi=rows.filter(function(x){return x.kind==='video';}).map(function(x){return x.item_id;}),pi=rows.filter(function(x){return x.kind==='post';}).map(function(x){return x.item_id;});
-S.saves={post:{},video:{}};vi.forEach(function(x){S.saves.video[x]=1;});pi.forEach(function(x){S.saves.post[x]=1;});
+S.saves={post:{},video:{},meme:{}};vi.forEach(function(x){S.saves.video[x]=1;});pi.forEach(function(x){S.saves.post[x]=1;});
+var mi=rows.filter(function(x){return x.kind==='meme';}).map(function(x){return x.item_id;});mi.forEach(function(x){S.saves.meme[x]=1;});var ms=mi.length?(await sb.from('memes').select('*').in('id',mi)).data||[]:[];var mm={};ms.forEach(function(x){mm[x.id]=x;});S.svm=mi.map(function(x){return mm[x];}).filter(Boolean);if(mi.length)await loadMCounts(mi);paintSaveCount();
 var vs=vi.length?(await sb.from('videos').select('*').in('id',vi)).data||[]:[],ps=pi.length?(await sb.from('posts').select('*').in('id',pi)).data||[]:[];
 var vm={},pm={};vs.forEach(function(v){vm[v.id]=v;});ps.forEach(function(x){pm[x.id]=x;});
 S.svd=vi.map(function(x){return vm[x];}).filter(Boolean);S.svp=pi.map(function(x){return pm[x];}).filter(Boolean);
 if(pi.length){try{var cc=await sb.from('comments').select('post_id').in('post_id',pi);S.cc=S.cc||{};pi.forEach(function(x){S.cc[x]=0;});(cc.data||[]).forEach(function(c){S.cc[c.post_id]=(S.cc[c.post_id]||0)+1;});}catch(e){}}
 await loadVCounts(vi);renderSaved();}
 catch(e){b.innerHTML='<div class="empty">'+ic('bookmark')+'<b>Не удалось загрузить</b>Проверь соединение и попробуй ещё раз.</div>';}}
-function renderSaved(){var b=id('savedList');if(!b)return;id('svV').classList.toggle('on',S.svmode==='video');id('svP').classList.toggle('on',S.svmode==='post');
+function renderSaved(){var b=id('savedList');if(!b)return;id('svV').classList.toggle('on',S.svmode==='video');id('svP').classList.toggle('on',S.svmode==='post');id('svM').classList.toggle('on',S.svmode==='meme');
 if(S.svmode==='video'){var vs=(S.svd||[]).filter(function(v){return isSaved('video',v.id);});
 if(!vs.length){b.innerHTML='<div class="empty">'+ic('bookmark')+'<b>Пока пусто</b>Нажми закладку на видео в net.moments, и оно появится здесь.</div>';return;}
 b.innerHTML='<div class="vgrid">'+vs.map(function(v){return vGrid(v).replace('data-act="vopen"','data-act="svplay"');}).join('')+'</div>';}
+else if(S.svmode==='meme'){var mz=(S.svm||[]).filter(function(x){return isSaved('meme',x.id);});if(!mz.length){b.innerHTML='<div class="empty">'+ic('bookmark')+'<b>Пока пусто</b>Нажми закладку под мемом в local.memes, и он появится здесь.</div>';return;}b.innerHTML='<div class="memelist" style="padding:0">'+mz.map(memeHTML).join('')+'</div>';reveal(b);}
 else{var ps=(S.svp||[]).filter(function(x){return isSaved('post',x.id);});
 if(!ps.length){b.innerHTML='<div class="empty">'+ic('bookmark')+'<b>Пока пусто</b>Нажми закладку под постом в ленте, и он появится здесь.</div>';return;}
 b.innerHTML=ps.map(postHTML).join('');reveal(b);}}
-function openVCmts(i,player){var v=findV(i);if(!v)return;S.vcid=i;S.vcm=[];
+function openVCmts(i,player){var v=findV(i);if(!v)return;VCK={t:'video_comments',k:'video_id'};S.vcid=i;S.vcm=[];
 var top=player?('<video class="vc-player" src="'+esc(v.url)+'"'+(v.thumb?' poster="'+esc(v.thumb)+'"':'')+' controls autoplay playsinline></video><div class="lacts" style="margin:0 0 6px"><button class="lact'+(S.vlikes[i]?' liked':'')+'" data-act="vlike" data-id="'+esc(i)+'">'+ic('heart','s'+(S.vlikes[i]?' fill':''))+'<span data-vl="'+esc(i)+'">'+num(v.likes)+'</span></button><button class="lact'+(isSaved('video',i)?' saved':'')+'" data-act="vsave" data-id="'+esc(i)+'">'+ic('bookmark','s'+(isSaved('video',i)?' fill':''))+'<span data-sl>'+(isSaved('video',i)?'Сохранено':'Сохранить')+'</span></button></div>'):'<div style="font-size:14px;font-weight:700;margin-bottom:4px">'+esc(v.title||'Без названия')+'</div><div style="font-size:11.5px;color:var(--dim)">@'+esc(v.author_username)+'</div>';
 sheet('Комментарии',top+'<div style="font-size:11px;letter-spacing:1px;color:var(--dim);font-weight:800;margin:14px 0 6px">КОММЕНТАРИИ</div><div id="vcList"></div><div class="cin"><input id="vcIn" class="fld" placeholder="Написать комментарий…" maxlength="600" style="flex:1"><button class="btn p" id="vcSend" style="min-width:48px;padding:0 14px">'+ic('send')+'</button></div>',
 function(){id('vcSend').onclick=addVC;id('vcIn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();addVC();}};loadVC(i);});}
 async function loadVC(i){var b=id('vcList');if(!b)return;b.innerHTML='<div class="sk" style="height:44px;margin-bottom:8px"></div><div class="sk" style="height:44px"></div>';
-try{var r=await sb.from('video_comments').select('*').eq('video_id',i).order('created_at',{ascending:true});if(r.error)throw r.error;if(S.vcid!==i)return;S.vcm=r.data||[];S.vcc=S.vcc||{};S.vcc[i]=S.vcm.length;paintVC(i);renderVC();}
+try{var r=await sb.from(VCK.t).select('*').eq(VCK.k,i).order('created_at',{ascending:true});if(r.error)throw r.error;if(S.vcid!==i)return;S.vcm=r.data||[];S.vcc=S.vcc||{};S.vcc[i]=S.vcm.length;paintVC(i);renderVC();}
 catch(e){b.innerHTML='<div class="muted" style="font-size:13px">Комментарии недоступны.</div>';}}
 function renderVC(){var b=id('vcList');if(!b)return;if(!S.vcm.length){b.innerHTML='<div class="muted" style="font-size:13px;padding:4px 0">Пока никто не комментировал.</div>';return;}
-var v=findV(S.vcid),owner=v&&!guest()&&v.author_username===me();
+var v=VCK.k==='meme_id'?findMeme(S.vcid):findV(S.vcid),owner=v&&!guest()&&v.author_username===me();
 b.innerHTML=S.vcm.map(function(c){var mine=!guest()&&c.author_username===me();
 return '<div class="cmt">'+av(c.author_username,c.author_avatar,'a36')+'<div class="tx"><b>@'+esc(c.author_username)+'</b><i>'+esc(ago(c.created_at))+'</i><p>'+esc(c.text)+'</p></div>'+((mine||owner)&&String(c.id).charAt(0)!=='t'?'<button class="ico" data-act="delvc" data-id="'+esc(c.id)+'" style="width:34px;height:34px" aria-label="Удалить">'+ic('close','s')+'</button>':'')+'</div>';}).join('');}
 async function addVC(){if(!need())return;var i=S.vcid,inp=id('vcIn');if(!i||!inp)return;var t=inp.value.trim();if(!t)return;inp.value='';
 var tmp={id:'t'+Date.now(),author_username:me(),author_avatar:S.user.avatar||'',text:t,created_at:new Date().toISOString()};S.vcm.push(tmp);renderVC();
-try{var r=await sb.from('video_comments').insert([{video_id:i,author_username:me(),author_avatar:S.user.avatar||'',text:t}]).select().single();if(r.error)throw r.error;
+try{var row0={author_username:me(),author_avatar:S.user.avatar||'',text:t};row0[VCK.k]=i;var r=await sb.from(VCK.t).insert([row0]).select().single();if(r.error)throw r.error;
 S.vcm=S.vcm.filter(function(c){return c.id!==tmp.id;});if(r.data)S.vcm.push(r.data);S.vcc[i]=S.vcm.length;renderVC();paintVC(i);Snd.send();hap();}
 catch(e){S.vcm=S.vcm.filter(function(c){return c.id!==tmp.id;});renderVC();var q=id('vcIn');if(q)q.value=t;toast(e&&/BANNED|muted|MUTED/i.test(String(e.message||''))?'Тебе нельзя писать':'Не отправлено','err');}}
 async function delVC(cid){var idx=-1,bk=null;for(var k=0;k<S.vcm.length;k++)if(S.vcm[k].id===cid){bk=S.vcm[k];idx=k;}if(!bk)return;S.vcm.splice(idx,1);renderVC();
-try{var r=await sb.from('video_comments').delete().eq('id',cid);if(r.error)throw r.error;S.vcc[S.vcid]=S.vcm.length;paintVC(S.vcid);hap(12);toast('Удалено','ok');}
+try{var r=await sb.from(VCK.t).delete().eq('id',cid);if(r.error)throw r.error;S.vcc[S.vcid]=S.vcm.length;paintVC(S.vcid);hap(12);toast('Удалено','ok');}
 catch(e){S.vcm.splice(idx,0,bk);renderVC();toast('Не удалось','err');}}
-(function(){var a=id('btnSaved');if(a)a.onclick=function(){setTab('saved');};var v=id('svV'),p=id('svP');if(v)v.onclick=function(){S.svmode='video';renderSaved();};if(p)p.onclick=function(){S.svmode='post';renderSaved();};})();
+(function(){var a=id('btnSaved');if(a)a.onclick=function(){setTab('saved');};var v=id('svV'),p=id('svP');if(v)v.onclick=function(){S.svmode='video';renderSaved();};if(p)p.onclick=function(){S.svmode='post';renderSaved();};var mb=id('svM');if(mb)mb.onclick=function(){S.svmode='meme';renderSaved();};})();
 
 /* ---------- local.memes ---------- */
 async function loadMemes(){var b=id('memeList');if(!b)return;if(!S.memes)b.innerHTML=skel(2,260);
-try{var r=await sb.from('memes').select('*').order('created_at',{ascending:false}).limit(50);if(r.error)throw r.error;S.memes=(r.data||[]).filter(function(m){return S.blocked.indexOf(m.author_username)<0;});renderMemes();}
+try{var r=await sb.from('memes').select('*').order('created_at',{ascending:false}).limit(50);if(r.error)throw r.error;S.memes=(r.data||[]).filter(function(m){return S.blocked.indexOf(m.author_username)<0;});await loadMCounts(S.memes.map(function(m){return m.id;}));renderMemes();}
 catch(e){b.innerHTML='<div class="empty">'+ic('image')+'<b>Мемы недоступны</b>Проверь соединение и попробуй ещё раз.</div>';}}
 function memeSec(t,x){return x?'<div class="ms"><b>'+t+'</b><p>'+linkify(x)+'</p></div>':'';}
+function findMeme(i){var a=(S.memes||[]).concat(S.svm||[]);for(var k=0;k<a.length;k++)if(a[k].id===i)return a[k];return null;}
+function macts(m){var l=!!(S.mlikes&&S.mlikes[m.id]),r=!!(S.mreposts&&S.mreposts[m.id]),sv=isSaved('meme',m.id);
+return '<button class="pa'+(l?' liked':'')+'" data-act="mlike" data-id="'+esc(m.id)+'">'+ic('heart','s'+(l?' fill':''))+'<span>'+(m.likes||0)+'</span></button>'+
+'<button class="pa" data-act="mcmt" data-id="'+esc(m.id)+'">'+ic('chat','s')+'<span data-vc="'+esc(m.id)+'">'+vcCount(m.id)+'</span></button>'+
+'<button class="pa'+(r?' reposted':'')+'" data-act="mrepost" data-id="'+esc(m.id)+'" title="'+(r?'Убрать репост':'Сделать репост')+'">'+ic('repost','s')+'<span>'+(m.reposts||0)+'</span></button>'+
+'<button class="pa'+(sv?' saved':'')+'" data-act="msave" data-id="'+esc(m.id)+'" aria-label="Сохранить">'+ic('bookmark','s'+(sv?' fill':''))+'<span data-sl></span></button>'+
+'<button class="pa right" data-act="mshare" data-id="'+esc(m.id)+'">'+ic('share','s')+'<span></span></button>';}
+function paintMeme(i){var m=findMeme(i);if(!m)return;qa('[data-meme="'+i+'"] .pacts').forEach(function(a){a.innerHTML=macts(m);});}
+async function loadMCounts(ids){S.vcc=S.vcc||{};if(!ids||!ids.length)return;try{var r=await sb.from('meme_comments').select('meme_id').in('meme_id',ids);if(r.error)return;ids.forEach(function(x){S.vcc[x]=0;});(r.data||[]).forEach(function(c){S.vcc[c.meme_id]=(S.vcc[c.meme_id]||0)+1;});}catch(e){}}
+async function mlike(i){if(!need())return;var m=findMeme(i);if(!m)return;S.mlikes=S.mlikes||{};var was=!!S.mlikes[i];
+if(was){delete S.mlikes[i];m.likes=Math.max(0,(m.likes||0)-1);}else{S.mlikes[i]=1;m.likes=(m.likes||0)+1;Snd.like();hap(12);}
+paintMeme(i);qa('[data-meme="'+i+'"] [data-act="mlike"]').forEach(function(b){b.classList.add('pop');setTimeout(function(){b.classList.remove('pop');},420);});
+try{if(was){var d=await sb.from('meme_likes').delete().eq('meme_id',i).eq('username',me());if(d.error)throw d.error;}else{var n=await sb.from('meme_likes').insert([{meme_id:i,username:me()}]);if(n.error&&n.error.code!=='23505')throw n.error;}
+var c=await sb.from('memes').select('likes').eq('id',i).maybeSingle();if(c.data){m.likes=c.data.likes;paintMeme(i);}}
+catch(e){toast('Лайк не сохранился','err');}}
+async function mrepost(i){if(!need())return;var m=findMeme(i);if(!m)return;S.mreposts=S.mreposts||{};
+if(S.mreposts[i]){var ok=await dlg({title:'Убрать репост?',text:'Твоя копия мема исчезнет из обычной ленты.',ok:'Убрать репост',danger:true});if(!ok||!ok.ok)return;
+delete S.mreposts[i];m.reposts=Math.max(0,(m.reposts||0)-1);paintMeme(i);
+try{var d=await sb.from('meme_reposts').delete().eq('meme_id',i).eq('username',me());if(d.error)throw d.error;
+var q=await sb.from('posts').select('id').eq('author_username',me()).eq('repost_from',m.author_username).eq('content','😄 '+m.title).eq('image',m.image).order('created_at',{ascending:false}).limit(1).maybeSingle();
+if(q.data&&q.data.id){await sb.from('comments').delete().eq('post_id',q.data.id);await sb.from('post_likes').delete().eq('post_id',q.data.id);await sb.from('post_reposts').delete().eq('post_id',q.data.id);await sb.from('posts').delete().eq('id',q.data.id).eq('author_username',me());}
+Snd.ok();toast('Репост убран','ok');S.posts=[];}
+catch(e){S.mreposts[i]=1;m.reposts=(m.reposts||0)+1;paintMeme(i);toast('Не удалось убрать репост','err');}return;}
+if(m.author_username===me()){toast('Свой мем репостить не нужно','warn');return;}
+S.mreposts[i]=1;m.reposts=(m.reposts||0)+1;paintMeme(i);hap(12);
+try{var n=await sb.from('meme_reposts').insert([{meme_id:i,username:me()}]);if(n.error)throw n.error;
+var cp=await sb.from('posts').insert([{author_username:me(),author_avatar:S.user.avatar||'',content:'😄 '+m.title,image:m.image,repost_from:m.author_username,likes:0,reposts:0}]);if(cp.error)throw cp.error;
+Snd.ok();toast('Мем в твоей ленте','ok');S.posts=[];}
+catch(e){delete S.mreposts[i];m.reposts=Math.max(0,(m.reposts||0)-1);paintMeme(i);try{await sb.from('meme_reposts').delete().eq('meme_id',i).eq('username',me());}catch(x){}toast('Не удалось сделать репост','err');}}
+function memeText(m){return m.title+'\n\n'+(m.origin?'Как появился: '+m.origin+'\n\n':'')+(m.meaning?'Что означает: '+m.meaning+'\n\n':'')+(m.lore?'Лор: '+m.lore:'');}
+function openMemeCmts(i){var m=findMeme(i);if(!m)return;VCK={t:'meme_comments',k:'meme_id'};S.vcid=i;S.vcm=[];
+sheet('Комментарии','<div style="font-size:14px;font-weight:700;margin-bottom:4px">'+esc(m.title)+'</div><div style="font-size:11.5px;color:var(--dim)">@'+esc(m.author_username)+'</div><div style="font-size:11px;letter-spacing:1px;color:var(--dim);font-weight:800;margin:14px 0 6px">КОММЕНТАРИИ</div><div id="vcList"></div><div class="cin"><input id="vcIn" class="fld" placeholder="Написать комментарий…" maxlength="600" style="flex:1"><button class="btn p" id="vcSend" style="min-width:48px;padding:0 14px">'+ic('send')+'</button></div>',
+function(){id('vcSend').onclick=addVC;id('vcIn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();addVC();}};loadVC(i);});}
 function memeHTML(m){var mine=!guest()&&m.author_username===me(),adm=!guest()&&S.user&&S.user.role==='admin';
-return '<article class="meme reveal" data-meme="'+esc(m.id)+'"><img src="'+esc(m.image)+'" loading="lazy" alt="'+esc(m.title)+'"><div class="mb"><h3>'+esc(m.title)+'</h3>'+memeSec('КАК ПОЯВИЛСЯ',m.origin)+memeSec('ЧТО ОЗНАЧАЕТ',m.meaning)+memeSec('ЛОР',m.lore)+'<div class="mf"><div data-act="uprofile" data-id="'+esc(m.author_username)+'">'+av(m.author_username,m.author_avatar,'a36')+'</div><div class="who" data-act="uprofile" data-id="'+esc(m.author_username)+'"><b>@'+esc(m.author_username)+'</b><span>'+esc(ago(m.created_at))+'</span></div>'+((mine||adm)?'<button class="ico" data-act="memedel" data-id="'+esc(m.id)+'" aria-label="Удалить" style="color:var(--red)">'+ic('trash','s')+'</button>':'')+'</div></div></article>';}
+return '<article class="meme reveal" data-meme="'+esc(m.id)+'"><img src="'+esc(m.image)+'" loading="lazy" alt="'+esc(m.title)+'"><div class="mb"><h3>'+esc(m.title)+'</h3>'+memeSec('КАК ПОЯВИЛСЯ',m.origin)+memeSec('ЧТО ОЗНАЧАЕТ',m.meaning)+memeSec('ЛОР',m.lore)+'<div class="pacts">'+macts(m)+'</div><div class="mf"><div data-act="uprofile" data-id="'+esc(m.author_username)+'">'+av(m.author_username,m.author_avatar,'a36')+'</div><div class="who" data-act="uprofile" data-id="'+esc(m.author_username)+'"><b>@'+esc(m.author_username)+'</b><span>'+esc(ago(m.created_at))+'</span></div>'+((mine||adm)?'<button class="ico" data-act="memedel" data-id="'+esc(m.id)+'" aria-label="Удалить" style="color:var(--red)">'+ic('trash','s')+'</button>':'')+'</div></div></article>';}
 function renderMemes(){var b=id('memeList');if(!b)return;
 if(!(S.memes||[]).length){b.innerHTML='<div class="empty">'+ic('image')+'<b>Пока нет мемов</b>Нажми ＋ и добавь первый: картинку, историю, смысл и лор.</div>';return;}
 b.innerHTML=S.memes.map(memeHTML).join('');reveal(b);}
@@ -2141,7 +2184,7 @@ if(a==='vtap'){var item=t.closest('.vitem');if(item)videoTap(item,e);return;}
 if(a==='lplay'){playLong(i);return;}
 if(a==='vlike'){vlike(i);return;}
 if(a==='vshare'){var vd=findV(i);if(vd)cp(vd.url).then(function(ok){toast(ok?'Ссылка на видео скопирована':'Копирование недоступно',ok?'ok':'warn');});return;}
-if(a==='vdel'){vdel(i);return;}if(a==='memedel'){delMeme(i);return;}if(a==='vcmt'){openVCmts(i);return;}if(a==='vsave'){toggleSave('video',i);return;}if(a==='psave'){toggleSave('post',i);return;}if(a==='delvc'){delVC(i);return;}if(a==='svplay'){openVCmts(i,true);return;}
+if(a==='vdel'){vdel(i);return;}if(a==='memedel'){delMeme(i);return;}if(a==='mlike'){mlike(i);return;}if(a==='mrepost'){mrepost(i);return;}if(a==='msave'){toggleSave('meme',i);return;}if(a==='mcmt'){openMemeCmts(i);return;}if(a==='mshare'){var mm=findMeme(i);if(mm){if(navigator.share){navigator.share({title:mm.title,text:memeText(mm)}).catch(function(){});}else cp(memeText(mm)).then(function(ok){toast(ok?'Описание мема скопировано':'Копирование недоступно',ok?'ok':'warn');});}return;}if(a==='vcmt'){openVCmts(i);return;}if(a==='vsave'){toggleSave('video',i);return;}if(a==='psave'){toggleSave('post',i);return;}if(a==='delvc'){delVC(i);return;}if(a==='svplay'){openVCmts(i,true);return;}
 if(a==='vopen'){openVAt(i);return;}
 if(a==='swsound'){S.sound=!S.sound;localStorage.setItem('an_sound',S.sound?'1':'0');var sw=t.querySelector('.sw');if(sw)sw.classList.toggle('on',S.sound);paintSound();if(S.sound)Snd.ok();hap();return;}
 if(a==='swhap'){S.hap=!S.hap;localStorage.setItem('an_hap',S.hap?'1':'0');var sw2=t.querySelector('.sw');if(sw2)sw2.classList.toggle('on',S.hap);hap(16);return;}
