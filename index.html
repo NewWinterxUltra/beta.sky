@@ -261,7 +261,7 @@ select.fld option{background:#12121A}
 .rhead .who{flex:1;min-width:0}.rhead .who b{font-size:15px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rhead .who span{font-size:11px;color:var(--dim)}
 #msgs{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:7px;overscroll-behavior:contain}
 .day{align-self:center;font-size:10.5px;color:var(--dim);background:var(--surf);border:1px solid var(--soft);padding:4px 12px;border-radius:999px;margin:6px 0}
-.msg{max-width:82%;padding:9px 13px;border-radius:17px;font-size:14.5px;line-height:1.45;word-break:break-word;position:relative;animation:mi .22s cubic-bezier(.2,.8,.2,1)}
+.msg{max-width:82%;padding:9px 13px;border-radius:17px;font-size:14.5px;line-height:1.45;word-break:break-word;position:relative;}
 @keyframes mi{from{opacity:0;transform:translateY(7px)}}
 .msg.i{align-self:flex-start;background:var(--surf);border:1px solid var(--soft);border-bottom-left-radius:5px}
 .msg.o{align-self:flex-end;background:linear-gradient(135deg,#6C5CE7,#5A4AD1);color:#fff;border-bottom-right-radius:5px}
@@ -814,6 +814,31 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .sp-head p{color:var(--m3-on-surface-variant);font-size:13.5px;line-height:1.5;margin-top:6px;white-space:pre-wrap;word-break:break-word}
 .invite-box p{color:var(--m3-on-surface-variant);font-size:13.5px;line-height:1.5;margin:0 4px 12px}.invite-box .fld{font-size:13px}.invite-acts{display:flex;gap:8px;margin:12px 0}.invite-acts .btn{flex:1}
 #chatFind:empty{display:none}#roomAv,#roomName{cursor:pointer}
+
+/* motion: new messages, posts, presses, tabs, presence */
+.msg.fresh.o{animation:msgInO .3s cubic-bezier(.2,.9,.25,1.1)}
+.msg.fresh.i{animation:msgInI .3s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes msgInO{from{opacity:0;transform:translate(14px,8px) scale(.94)}}
+@keyframes msgInI{from{opacity:0;transform:translate(-14px,8px) scale(.94)}}
+#feedList .reveal.in:nth-child(2){transition-delay:.05s}#feedList .reveal.in:nth-child(3){transition-delay:.1s}#feedList .reveal.in:nth-child(4){transition-delay:.15s}
+.row,.member-pick,.react-choice,.msg-react{transition:transform .16s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s}
+.row:active,.member-pick:active,.react-choice:active,.msg-react:active,#jump:active{transform:scale(.95)}
+.react-choice:hover{transform:scale(1.14)}
+.pa.pop .ic,.pa.pop svg{animation:heartPop .5s cubic-bezier(.2,1.6,.4,1)}
+.pa.reposted .ic{animation:none}
+@keyframes heartPop{0%{transform:scale(1)}30%{transform:scale(1.5) rotate(-12deg)}60%{transform:scale(.9) rotate(6deg)}100%{transform:scale(1)}}
+#tabbar button.on .ic{animation:tabBounce .42s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tabBounce{0%{transform:scale(.8) translateY(3px)}60%{transform:scale(1.18) translateY(-2px)}100%{transform:none}}
+.dot.on{animation:presence 2.4s ease-in-out infinite}
+@keyframes presence{0%,100%{box-shadow:0 0 0 0 rgba(46,213,115,.45)}60%{box-shadow:0 0 0 5px rgba(46,213,115,0)}}
+#sheet.on .panel>.shead~*>.row,#sheet.on .member-pick,#sheet.on .react-picker button{animation:rowIn .34s cubic-bezier(.2,.8,.2,1) both}
+#sheetBody>:nth-child(2){animation-delay:.04s!important}#sheetBody>:nth-child(3){animation-delay:.08s!important}#sheetBody>:nth-child(4){animation-delay:.12s!important}#sheetBody>:nth-child(5){animation-delay:.16s!important}#sheetBody>:nth-child(n+6){animation-delay:.2s!important}
+@keyframes rowIn{from{opacity:0;transform:translateY(10px)}}
+#fab{animation:fabIn .5s cubic-bezier(.34,1.45,.64,1) both}
+@keyframes fabIn{from{opacity:0;transform:scale(.4) rotate(-40deg)}}
+.badge{animation:badgePop .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes badgePop{from{transform:scale(.3)}}
+.sp-av,.space-avatar{transition:transform .25s cubic-bezier(.2,.8,.2,1)}.sp-av:active{transform:scale(1.06)}
 </style>
 </head>
 <body>
@@ -1646,9 +1671,9 @@ if(p){var unseen=rows.some(function(m){return m.sender===p&&(!m.delivered_at||!m
 catch(e){if(force&&!stale())id('msgs').innerHTML='<div class="empty"><b>История не загрузилась</b>Проверь соединение.</div>';}}
 function renderMsgs(scroll){var b=id('msgs'),bottom=b.scrollHeight-b.scrollTop-b.clientHeight<100;
 if(!S.msgs.length){b.innerHTML='<div class="empty">'+ic('chat')+'<b>Пустой диалог</b>Напиши первым.<div style="margin-top:8px;font-size:12px;color:var(--dim)">Долгое нажатие на сообщение — действия</div></div>';id('jump').classList.remove('on');return;}
-var h='',ld='';S.msgs.forEach(function(m){var d=day(m.created_at);if(d!==ld){ld=d;h+='<div class="day">'+esc(d)+'</div>';}var mine=m.sender===me();
+var h='',ld='',rk=S.peer||(S.space&&S.space.id)||'',fresh=S.msgRoom===rk&&S.msgSeen;if(!fresh){S.msgRoom=rk;S.msgSeen={};}var seen=S.msgSeen;S.msgs.forEach(function(m){var d=day(m.created_at);if(d!==ld){ld=d;h+='<div class="day">'+esc(d)+'</div>';}var mine=m.sender===me();
 var media='';var replied=m.reply_to?fmsg(m.reply_to):null;var replyHtml=replied?'<div class="msg-reply" data-reply-jump="1" data-id="'+esc(replied.id)+'" role="button" tabindex="0" title="Перейти к сообщению"><b>'+esc(replied.sender===me()?'Вы':'@'+replied.sender)+'</b><span>'+esc(replied.text||(replied.image?'Вложение':'Сообщение'))+'</span></div>':'';if(m.image){if(m.image.indexOf('audio:')===0){media='<audio class="voice-audio" preload="metadata" src="'+esc(m.image.slice(6))+'"></audio><div class="voice-player"><button class="voice-play" type="button" data-vplay aria-label="Воспроизвести">▶</button><div class="voice-main"><div class="voice-wave" data-vseek role="slider" aria-label="Позиция воспроизведения" tabindex="0">'+[8,13,19,11,23,15,9,18,25,12,20,9,16,22,12,18,8,14,24,11,17,9,20,13,7,18,12,23,10,16,8,19,13,22,9,15].map(x=>'<i style="--h:'+x+'px"></i>').join('')+'</div><div class="voice-meta"><span data-vcurrent>0:00</span><span data-vduration>—:—</span></div></div></div>';}else if(m.image.indexOf('circle:')===0){media='<video class="circle-msg" src="'+esc(m.image.slice(7))+'" controls playsinline preload="metadata"></video>';}else if(/\.(mp4|webm|mov|ogg)$/i.test(m.image)){media='<video src="'+esc(m.image)+'" controls playsinline preload="metadata"></video>';}else{media='<img src="'+esc(m.image)+'" loading="lazy" alt="" data-act="zoommsg" data-id="'+esc(m.id)+'">';}}
-var rx=(m.reactions||[]),rxHtml=rx.length?'<div class="msg-reactions">'+rx.map(function(r){return '<button class="msg-react'+(r.mine?' mine':'')+'" data-act="react" data-id="'+esc(m.id)+'" data-emoji="'+esc(r.emoji)+'">'+esc(r.emoji)+' '+r.count+'</button>';}).join('')+'</div>':'';var fwd=(m.forwarded_from||m.forward_hide_author)?'<div class="msg-forward">↪ Переслано'+((m.forward_hide_author||!m.forwarded_from)?'':' от @'+esc(m.forwarded_from))+'</div>':'';var status=mine?(m.read_at?'<span class="msg-st read" title="Прочитано">✓✓</span>':m.delivered_at?'<span class="msg-st" title="Доставлено">✓✓</span>':'<span class="msg-st" title="Отправлено">✓</span>'):'';var author=(S.space&&!mine)?'<div class="msg-author">@'+esc(m.sender)+'</div>':'';h+='<div class="msg '+(mine?'o':'i')+(String(m.id).indexOf('t')===0?' pend':'')+'" data-msg="'+esc(m.id)+'">'+author+fwd+replyHtml+(m.text?'<div class="msg-format">'+formatMsgText(m.text)+'</div>':'')+media+rxHtml+'<div class="t">'+esc(hm(m.created_at))+(m.edited_at?'<span class="msg-edited">изменено</span>':'')+(mine?' '+status:'')+'</div><button class="msg-react-trigger" data-act="reactmenu" data-id="'+esc(m.id)+'" aria-label="Добавить реакцию">☺</button></div>';});
+var rx=(m.reactions||[]),rxHtml=rx.length?'<div class="msg-reactions">'+rx.map(function(r){return '<button class="msg-react'+(r.mine?' mine':'')+'" data-act="react" data-id="'+esc(m.id)+'" data-emoji="'+esc(r.emoji)+'">'+esc(r.emoji)+' '+r.count+'</button>';}).join('')+'</div>':'';var fwd=(m.forwarded_from||m.forward_hide_author)?'<div class="msg-forward">↪ Переслано'+((m.forward_hide_author||!m.forwarded_from)?'':' от @'+esc(m.forwarded_from))+'</div>':'';var status=mine?(m.read_at?'<span class="msg-st read" title="Прочитано">✓✓</span>':m.delivered_at?'<span class="msg-st" title="Доставлено">✓✓</span>':'<span class="msg-st" title="Отправлено">✓</span>'):'';var author=(S.space&&!mine)?'<div class="msg-author">@'+esc(m.sender)+'</div>':'';var isNew=fresh&&!seen[m.id]&&(!mine||String(m.id).indexOf('t')===0);seen[m.id]=1;h+='<div class="msg '+(mine?'o':'i')+(String(m.id).indexOf('t')===0?' pend':'')+(isNew?' fresh':'')+'" data-msg="'+esc(m.id)+'">'+author+fwd+replyHtml+(m.text?'<div class="msg-format">'+formatMsgText(m.text)+'</div>':'')+media+rxHtml+'<div class="t">'+esc(hm(m.created_at))+(m.edited_at?'<span class="msg-edited">изменено</span>':'')+(mine?' '+status:'')+'</div><button class="msg-react-trigger" data-act="reactmenu" data-id="'+esc(m.id)+'" aria-label="Добавить реакцию">☺</button></div>';});
 b.innerHTML=h;initVoicePlayers(b);if(bottom||scroll){b.scrollTop=b.scrollHeight;id('jump').classList.remove('on');}else id('jump').classList.add('on');}
 function initVoicePlayers(root){var box=root||id('msgs');if(!box||box.dataset.voiceBound)return;box.dataset.voiceBound='1';
 function fmt(t){if(!isFinite(t)||t<0)return '0:00';var m=Math.floor(t/60),z=Math.floor(t%60);return m+':'+(z<10?'0':'')+z;}
