@@ -1355,7 +1355,7 @@ if(t==='video'||t==='memes'){tit.innerHTML=t==='video'?'<b>net</b><span>.moments
 else{brand.style.display='flex';tit.style.display='none';}
 id('tbSub').textContent=TIT[t][1];id('topbar').classList.remove('hide');
 id('topbar').style.display=(t==='video'&&mob())?'none':'';
-id('btnSearch').style.display=(t==='feed'||t==='chats')?'':'none';
+
 id('fab').style.display=(t==='video'||t==='admin')?'none':'flex';if(t==='memes')id('fab').setAttribute('aria-label','Новый мем');
 id('fab').innerHTML=ic(t==='chats'?'search':'plus','l');
 if(t==='feed'&&!S.posts.length)loadFeed(true);
