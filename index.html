@@ -873,7 +873,13 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .lact.saved{border-color:rgba(0,217,255,.4);background:rgba(0,217,255,.1)}
 .vr.saved{color:var(--cyan)}
 .spop .ic{animation:vHeart .55s cubic-bezier(.2,1.6,.4,1)}
-#btnSaved{position:relative}
+#btnSaved,#btnNotif{position:relative}
+#btnNotif .badge{position:absolute;top:1px;right:-1px;left:auto;min-width:17px;height:17px;padding:0 4px;font-size:10px;animation:badgePop .35s cubic-bezier(.2,1.7,.4,1)}
+.mention{color:var(--cyan);font-weight:700;cursor:pointer}
+.nrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px;border-radius:16px;color:var(--text)}
+.nrow.new{background:rgba(108,92,231,.14)}
+.nrow .nic{flex:0 0 38px;height:38px;border-radius:12px;background:var(--raise);display:grid;place-items:center;color:var(--cyan)}
+.nrow b{font-size:14px}.nrow small{display:block;font-size:12.5px;color:var(--dim);margin-top:3px;line-height:1.35;overflow-wrap:anywhere}.nrow i{font-style:normal;font-size:11px;color:var(--dim);margin-left:6px}
 #btnSaved .badge{position:absolute;top:1px;right:-1px;left:auto;min-width:17px;height:17px;padding:0 4px;font-size:10px;animation:badgePop .35s cubic-bezier(.2,1.7,.4,1)}
 .meme .pacts{padding:14px 0 0;flex-wrap:wrap}
 .memelist{padding:6px 12px 110px;display:flex;flex-direction:column;gap:16px;max-width:680px;margin:0 auto}
@@ -906,6 +912,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 <symbol id="i-repost" viewBox="0 0 24 24"><path d="M4.5 8.4h10.2a3 3 0 0 1 3 3v2.2"/><path d="M7.4 5.4 4.4 8.4l3 3"/><path d="M19.5 15.6H9.3a3 3 0 0 1-3-3v-2.2"/><path d="M16.6 18.6l3-3-3-3"/></symbol>
 <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.8h11v16.4L12 16.1l-5.5 4.1Z"/></symbol>
 <symbol id="i-meme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.4 14.2c1 1.6 2.2 2.3 3.6 2.3s2.6-.7 3.6-2.3"/><circle cx="9" cy="9.8" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="9.8" r=".9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.2 16.8V11a5.8 5.8 0 0 1 11.6 0v5.8l1.6 1.6H4.6Z"/><path d="M10 20.8a2.2 2.2 0 0 0 4 0"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15.5V4.2"/><path d="M8.3 7.9 12 4.2l3.7 3.7"/><path d="M5.2 13.6v6.2h13.6v-6.2"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
 <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.8" width="17" height="14.4" rx="2.4"/><circle cx="8.6" cy="9.6" r="1.6"/><path d="m4.4 17.4 4.8-4.6 3.4 3.2 3-2.6 4 3.8"/></symbol>
@@ -983,6 +990,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
    <div id="tbSub"></div>
    <div style="flex:1"></div>
    <div id="tbActions">
+    <button class="ico" id="btnNotif" aria-label="Уведомления" style="display:none"><svg class="ic"><use href="#i-bell"/></svg><span class="badge" id="tbNotif" style="display:none">0</span></button>
     <button class="ico" id="btnSaved" aria-label="Сохранённые"><svg class="ic"><use href="#i-bookmark"/></svg><span class="badge" id="tbSaved" style="display:none">0</span></button>
     <button class="ico" id="btnSearch" aria-label="Поиск"><svg class="ic"><use href="#i-search"/></svg></button>
     <button class="ico" id="btnRefresh" aria-label="Обновить"><svg class="ic"><use href="#i-refresh"/></svg></button>
@@ -1168,7 +1176,8 @@ chatPoll:null,gPoll:null,lobby:null,self:null,drawer:null,cmts:[],roomOpen:false
 var C={pc:null,local:null,peer:null,video:false,inc:false,offer:null,inIce:[],outIce:[],can:false,state:'idle',mode:'p2p',mic:true,cam:true,spk:true,face:'user',ring:null,p2p:null,tick:null,t0:0,relayWait:false,fb:null};
 var CH={},REC={stream:null,rec:null,chunks:[],t0:0,timer:null,face:'user',blob:null,dur:0,image:null},VREC={stream:null,rec:null,chunks:[],timer:null,cancelled:false},CREC={stream:null,rec:null,chunks:[],timer:null,cancelled:false};
 function esc(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function linkify(v){return String(v||'').split(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi).map(function(part){if(!/^(https?:\/\/|www\.)/i.test(part))return esc(part);var url=part.replace(/[),.!?;:]+$/,'');var tail=part.slice(url.length);var href=/^www\./i.test(url)?'https://'+url:url;return '<a class="textlink" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+'</a>'+esc(tail);}).join('');}
+function richText(t){return esc(t).replace(/(^|[^\w&@])@([A-Za-z0-9_]{3,20})/g,function(m,p,n){return p+'<a class="mention" data-act="uprofile" data-id="'+n+'">@'+n+'</a>';});}
+function linkify(v){return String(v||'').split(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/gi).map(function(part){if(!/^(https?:\/\/|www\.)/i.test(part))return richText(part);var url=part.replace(/[),.!?;:]+$/,'');var tail=part.slice(url.length);var href=/^www\./i.test(url)?'https://'+url:url;return '<a class="textlink" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+'</a>'+esc(tail);}).join('');}
 function me(){return S.user?S.user.username:'';}
 function guest(){return !S.user||S.user.guest===true;}
 function mob(){return window.innerWidth<900;}
@@ -1329,7 +1338,7 @@ if(t==='saved')loadSaved();if(t==='memes')loadMemes();if(t==='chats')loadUsers()
 async function enter(){S.mustChangePassword=S.mustChangePassword||localStorage.getItem('an_must_change_password')==='1';id('auth').classList.remove('on');id('app').classList.add('on');paintMe();paintSound();loadCfg();await loadBlockList();
 try{S.read=JSON.parse(localStorage.getItem('anon_read')||'{}')||{};}catch(e){S.read={};}
 try{S.seen=JSON.parse(localStorage.getItem('anon_seen')||'{}')||{};}catch(e){S.seen={};}
-if(!guest()){await syncLikes();presence();selfChan();inbox();clearInterval(S.gPoll);S.gPoll=setInterval(function(){if(document.hidden||C.state==='active')return;inbox();},20000);}
+if(!guest()){await syncLikes();presence();selfChan();inbox();loadNotifCount();clearInterval(S.gPoll);S.gPoll=setInterval(function(){if(document.hidden||C.state==='active')return;inbox();loadNotifCount();},20000);}
 loadStories();setTab('feed');if(!S.mustChangePassword)checkJoinLink();await loadFeed(true);if(S.mustChangePassword)setTimeout(function(){editProfile(true);},260);}
 function paintMe(){var u=S.user||{username:'?'};avp(id('sideAv'),u.username,u.avatar);avp(id('tbAv'),u.username,u.avatar);
 id('sideName').textContent='@'+u.username;id('sideRole').textContent=u.role==='admin'?'администратор':(u.guest?'гость':(u.anon?'аноним':'участник'));id('sideAdmin').style.display=u.role==='admin'?'flex':'none';id('tabAdmin').style.display=u.role==='admin'?'':'none';}
@@ -1712,6 +1721,28 @@ catch(e){toast('Не удалось опубликовать','err');b.disabled=
 async function delMeme(i){var d=await dlg({title:'Удалить мем?',text:'Он исчезнет у всех.',ok:'Удалить',danger:true});if(!d||!d.ok)return;
 var bk=(S.memes||[]).filter(function(x){return x.id===i;})[0];S.memes=(S.memes||[]).filter(function(x){return x.id!==i;});renderMemes();
 try{var r=await sb.from('memes').delete().eq('id',i);if(r.error)throw r.error;toast('Мем удалён','ok');}catch(e){if(bk)S.memes.unshift(bk);renderMemes();toast('Не удалось удалить','err');}}
+
+/* ---------- уведомления ---------- */
+var NOTIF_ACT={like:'поставил(а) лайк',comment:'оставил(а) комментарий',repost:'сделал(а) репост',mention:'упомянул(а) тебя',follow:'подписался(-лась) на тебя'};
+var NOTIF_IC={like:'heart',comment:'chat',repost:'repost',mention:'user',follow:'user'};
+var NOTIF_OBJ={post:'Пост',video:'Видео',meme:'Мем',user:''};
+function paintNotifCount(n){var b=id('tbNotif'),bt=id('btnNotif');if(!bt)return;bt.style.display=guest()?'none':'';if(!b)return;var t=n>99?'99+':String(n);var was=b.textContent;b.textContent=t;b.style.display=n?'':'none';if(n&&was!==t){b.style.animation='none';void b.offsetWidth;b.style.animation='';}}
+async function loadNotifCount(){if(guest()){paintNotifCount(0);return;}try{var r=await sb.from('notifications').select('id',{count:'exact',head:true}).is('read_at',null);if(r.error)return;S.nc=r.count||0;paintNotifCount(S.nc);}catch(e){}}
+function notifRow(n){var snip=n.snippet?('«'+n.snippet.replace(/\s+/g,' ').slice(0,90)+'»'):'';var obj=NOTIF_OBJ[n.ref_kind]||'';
+return '<button class="nrow'+(n.read_at?'':' new')+'" data-act="notifgo" data-id="'+esc(n.id)+'"><span class="nic">'+ic(NOTIF_IC[n.kind]||'bell','s')+'</span><span style="flex:1;min-width:0"><b>@'+esc(n.actor)+'</b> '+NOTIF_ACT[n.kind]+'<i>'+esc(ago(n.created_at))+'</i>'+((obj||snip)?'<small>'+(obj?obj+(snip?' · ':''):'')+esc(snip)+'</small>':'')+'</span></button>';}
+async function openNotifs(){if(!need())return;
+sheet('Уведомления','<div id="notifList">'+skel(3,56)+'</div>',async function(){
+try{var r=await sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(60);if(r.error)throw r.error;S.notifs=r.data||[];var b=id('notifList');if(!b)return;
+b.innerHTML=S.notifs.length?S.notifs.map(notifRow).join('')+row('notifclear','','Очистить все','','trash',true):'<div class="empty">'+ic('bell')+'<b>Пока тихо</b>Здесь появятся лайки, комментарии, репосты и упоминания.</div>';
+if(S.notifs.some(function(n){return !n.read_at;})){var u=await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('recipient',me()).is('read_at',null);if(!u.error){S.nc=0;paintNotifCount(0);}}}
+catch(e){var c=id('notifList');if(c)c.innerHTML='<div class="empty"><b>Не удалось загрузить</b>Попробуй ещё раз.</div>';}});}
+function notifGo(nid){var n=(S.notifs||[]).filter(function(x){return x.id===nid;})[0];if(!n)return;closeSheet();
+if(n.kind==='follow'||n.ref_kind==='user'){openUserProfile(n.actor);return;}
+if(n.ref_kind==='post'){setTimeout(function(){openPost(n.ref_id);},120);return;}
+if(n.ref_kind==='video'){setTab('video');setTimeout(function(){openVAt(n.ref_id);},700);return;}
+if(n.ref_kind==='meme'){setTab('memes');setTimeout(function(){var c=qs('[data-meme="'+n.ref_id+'"]');if(c)c.scrollIntoView({behavior:'smooth',block:'center'});},900);}}
+async function clearNotifs(){var d=await dlg({title:'Очистить уведомления?',text:'Все уведомления будут удалены.',ok:'Очистить',danger:true});if(!d||!d.ok)return;var r=await sb.from('notifications').delete().eq('recipient',me());if(r.error){toast('Не удалось очистить','err');return;}S.notifs=[];S.nc=0;paintNotifCount(0);closeSheet();toast('Уведомления очищены','ok');}
+(function(){var b=id('btnNotif');if(b)b.onclick=openNotifs;})();
 function setVMode(m){S.vmode=m;id('vmFeed').classList.toggle('on',m==='feed');id('vmGrid').classList.toggle('on',m==='grid');id('vmLong').classList.toggle('on',m==='long');
 id('vfeed').style.display=m==='feed'?'':'none';id('vgrid').style.display=m==='grid'?'grid':'none';id('vlong').style.display=m==='long'?'':'none';
 if(m==='feed')observeV();else pauseVids();if(m==='long'){pauseVids();renderLong();}hap();}
@@ -2187,7 +2218,7 @@ if(a==='vtap'){var item=t.closest('.vitem');if(item)videoTap(item,e);return;}
 if(a==='lplay'){playLong(i);return;}
 if(a==='vlike'){vlike(i);return;}
 if(a==='vshare'){var vd=findV(i);if(vd)cp(vd.url).then(function(ok){toast(ok?'Ссылка на видео скопирована':'Копирование недоступно',ok?'ok':'warn');});return;}
-if(a==='vdel'){vdel(i);return;}if(a==='memedel'){delMeme(i);return;}if(a==='mlike'){mlike(i);return;}if(a==='mrepost'){mrepost(i);return;}if(a==='msave'){toggleSave('meme',i);return;}if(a==='mcmt'){openMemeCmts(i);return;}if(a==='mshare'){var mm=findMeme(i);if(mm){if(navigator.share){navigator.share({title:mm.title,text:memeText(mm)}).catch(function(){});}else cp(memeText(mm)).then(function(ok){toast(ok?'Описание мема скопировано':'Копирование недоступно',ok?'ok':'warn');});}return;}if(a==='vcmt'){openVCmts(i);return;}if(a==='vsave'){toggleSave('video',i);return;}if(a==='psave'){toggleSave('post',i);return;}if(a==='delvc'){delVC(i);return;}if(a==='svplay'){openVCmts(i,true);return;}
+if(a==='vdel'){vdel(i);return;}if(a==='memedel'){delMeme(i);return;}if(a==='notifgo'){notifGo(i);return;}if(a==='notifclear'){clearNotifs();return;}if(a==='mlike'){mlike(i);return;}if(a==='mrepost'){mrepost(i);return;}if(a==='msave'){toggleSave('meme',i);return;}if(a==='mcmt'){openMemeCmts(i);return;}if(a==='mshare'){var mm=findMeme(i);if(mm){if(navigator.share){navigator.share({title:mm.title,text:memeText(mm)}).catch(function(){});}else cp(memeText(mm)).then(function(ok){toast(ok?'Описание мема скопировано':'Копирование недоступно',ok?'ok':'warn');});}return;}if(a==='vcmt'){openVCmts(i);return;}if(a==='vsave'){toggleSave('video',i);return;}if(a==='psave'){toggleSave('post',i);return;}if(a==='delvc'){delVC(i);return;}if(a==='svplay'){openVCmts(i,true);return;}
 if(a==='vopen'){openVAt(i);return;}
 if(a==='swsound'){S.sound=!S.sound;localStorage.setItem('an_sound',S.sound?'1':'0');var sw=t.querySelector('.sw');if(sw)sw.classList.toggle('on',S.sound);paintSound();if(S.sound)Snd.ok();hap();return;}
 if(a==='swhap'){S.hap=!S.hap;localStorage.setItem('an_hap',S.hap?'1':'0');var sw2=t.querySelector('.sw');if(sw2)sw2.classList.toggle('on',S.hap);hap(16);return;}
