@@ -1228,7 +1228,7 @@ try{S.seen=JSON.parse(localStorage.getItem('anon_seen')||'{}')||{};}catch(e){S.s
 if(!guest()){await syncLikes();presence();selfChan();inbox();clearInterval(S.gPoll);S.gPoll=setInterval(function(){if(document.hidden||C.state==='active')return;inbox();},20000);}
 loadStories();setTab('feed');await loadFeed(true);if(S.mustChangePassword)setTimeout(function(){editProfile(true);},260);}
 function paintMe(){var u=S.user||{username:'?'};avp(id('sideAv'),u.username,u.avatar);avp(id('tbAv'),u.username,u.avatar);
-id('sideName').textContent='@'+u.username;id('sideRole').textContent=u.role==='admin'?'администратор':(u.guest?'гость':(u.anon?'аноним':'участник'));id('sideAdmin').style.display=u.role==='admin'?'flex':'none';id('tabAdmin').style.display=u.role==='admin'?'flex':'none';}
+id('sideName').textContent='@'+u.username;id('sideRole').textContent=u.role==='admin'?'администратор':(u.guest?'гость':(u.anon?'аноним':'участник'));id('sideAdmin').style.display=u.role==='admin'?'flex':'none';id('tabAdmin').style.display=u.role==='admin'?'':'none';}
 function presence(){try{var c=sb.channel('anon-lobby',{config:{presence:{key:me()}}});
 c.on('presence',{event:'sync'},function(){var st=c.presenceState(),m={};Object.keys(st).forEach(function(k){m[k]=true;});S.online=m;paintOnline();});
 c.subscribe(function(s){if(s==='SUBSCRIBED')c.track({u:me()}).catch(function(){});});S.lobby=c;}catch(e){}}
