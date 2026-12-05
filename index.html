@@ -189,7 +189,7 @@ select.fld option{background:#12121A}
 .fbar::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:650;background:var(--surf);border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:6px;min-height:38px}
 .chip.on{background:linear-gradient(135deg,rgba(108,92,231,.32),rgba(0,217,255,.18));border-color:rgba(108,92,231,.7);color:#fff}
-.fsearch{display:none;padding:0 12px 10px}.fsearch.on{display:block}
+.fsearch{display:block;padding:0 12px 10px}.fsearch.on{display:block}
 .post{padding:14px 14px 6px;border-bottom:8px solid rgba(10,10,15,.75);background:rgba(17,17,25,.55);content-visibility:auto;contain-intrinsic-size:340px}
 .ph{display:flex;align-items:center;gap:11px;margin-bottom:10px}.ph .who{flex:1;min-width:0}
 .ph .who b{font-size:14.5px;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ph .who span{font-size:11.5px;color:var(--dim)}
@@ -1346,7 +1346,7 @@ id('adPostList').innerHTML=(d.posts||[]).map(function(x){return '<div class="myp
 loadReports();id('adUserList').innerHTML=(d.users||[]).map(function(x){var until=x.ban_until?new Date(x.ban_until).getTime():0,banned=until>Date.now(),permabanned=banned&&until>Date.now()+50*365*24*3600000,muted=x.mute_until&&new Date(x.mute_until).getTime()>Date.now(),self=x.username.toLowerCase()===me().toLowerCase();return '<div class="myp"><div class="bd"><div class="mt">@'+esc(x.username)+' · '+new Date(x.created_at).toLocaleString('ru-RU')+'</div><div class="tx">'+esc(x.bio||'Без описания')+'</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn sm '+(banned&&!permabanned?'':'d')+'" data-act="adminban" data-id="'+esc(x.username)+'">'+(banned&&!permabanned?'Снять бан':'Бан 24 ч')+'</button><button class="btn sm '+(permabanned?'':'d')+'" data-act="adminpermaban" data-id="'+esc(x.username)+'">'+(permabanned?'Снять пермач':'Пермач 100 лет')+'</button><button class="btn sm" data-act="adminmute" data-id="'+esc(x.username)+'">'+(muted?'Снять мут':'Мут 24 ч')+'</button><button class="btn sm d" data-act="admindeluser" data-id="'+esc(x.username)+'" '+(self?'disabled title="Нельзя удалить собственный аккаунт"':'')+'>'+(self?'Это вы':'Удалить аккаунт')+'</button></div></div></div>';}).join('')||'<div class="empty">Участников пока нет</div>';
 }catch(e){id('adPostList').innerHTML='<div class="empty">Не удалось загрузить панель. Проверь сессию и права администратора.</div>';}}
 var TIT={memes:['local.memes','Мемы и их история'],saved:['Сохранённые','Твоя подборка'],feed:['Лента','Что происходит в сети'],video:['net.moments','Твои моменты'],chats:['Сообщения','Чаты и звонки'],profile:['Профиль','Настройки и статистика'],admin:['Админ-панель','Управление ANONET']};
-function setTab(t){try{var _o=['feed','video','memes','saved','chats','profile','admin'],_d=_o.indexOf(t)-_o.indexOf(S.tab);if(_d)id('views').dataset.dir=_d<0?'back':'fwd';}catch(e){}S.tab=t;id('app').classList.toggle('chat-layout',t==='chats');pauseVids();closeRoom();hap();
+function setTab(t){try{var bs=id('btnSearch');if(bs)bs.style.display=t==='feed'?'none':'';if(t==='feed')loadTags();}catch(e){}try{var _o=['feed','video','memes','saved','chats','profile','admin'],_d=_o.indexOf(t)-_o.indexOf(S.tab);if(_d)id('views').dataset.dir=_d<0?'back':'fwd';}catch(e){}S.tab=t;id('app').classList.toggle('chat-layout',t==='chats');pauseVids();closeRoom();hap();
 qa('[data-go]').forEach(function(n){n.classList.toggle('on',n.dataset.go===t);});
 qa('.view').forEach(function(v){v.classList.remove('on');});id('v-'+t).classList.add('on');
 var brand=id('tbBrand'),tit=id('tbTitle');
@@ -2246,7 +2246,7 @@ qa('[data-go]').forEach(function(n){n.addEventListener('click',function(){setTab
 id('sideProfile').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();setTab('profile');}});
 id('btnSound').onclick=function(){S.sound=!S.sound;localStorage.setItem('an_sound',S.sound?'1':'0');if(!S.sound)Snd.stopRing();else{Snd.res();Snd.ok();}paintSound();toast(S.sound?'Звук включён':'Звук выключен','info');};
 id('btnRefresh').onclick=function(){hap();if(S.tab==='feed'){syncLikes();loadFeed(true);loadStories();}else if(S.tab==='chats')loadUsers();else if(S.tab==='profile')loadProfile();else loadVideos();};
-id('btnSearch').onclick=function(){if(S.tab==='feed'){var f=id('fsearch');f.classList.toggle('on');if(f.classList.contains('on')){id('feedSearch').focus();loadTags();}}else if(S.tab==='chats')id('chatSearch').focus();};
+id('btnSearch').onclick=function(){if(S.tab==='feed'){id('feedSearch').focus();}else if(S.tab==='chats')id('chatSearch').focus();};
 id('fab').onclick=function(){hap();
 if(S.tab==='feed')composer();
 else if(S.tab==='memes')memeComposer();
