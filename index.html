@@ -839,6 +839,18 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .badge{animation:badgePop .4s cubic-bezier(.2,1.6,.4,1)}
 @keyframes badgePop{from{transform:scale(.3)}}
 .sp-av,.space-avatar{transition:transform .25s cubic-bezier(.2,.8,.2,1)}.sp-av:active{transform:scale(1.06)}
+/* video feed likes */
+.vr[data-act="vlike"]{position:relative;cursor:pointer}
+.vr[data-act="vlike"]:active .ic{transform:scale(.86)}
+.vr .ic{transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.vr.vpop .ic{animation:vHeart .6s cubic-bezier(.2,1.6,.4,1)}
+.vr.vpop span{animation:vCount .5s cubic-bezier(.2,1.5,.4,1)}
+.vr.vpop:before{content:"";position:absolute;left:50%;top:15px;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #FF4D79;pointer-events:none;animation:vRing .6s ease-out forwards}
+.vr.vunpop .ic{animation:vUnlike .3s ease-out}
+@keyframes vHeart{0%{transform:scale(.5)}35%{transform:scale(1.55) rotate(-10deg)}65%{transform:scale(.92) rotate(5deg)}100%{transform:scale(1)}}
+@keyframes vCount{0%{transform:translateY(7px);opacity:.3}100%{transform:none;opacity:1}}
+@keyframes vRing{from{transform:scale(.4);opacity:.9}to{transform:scale(2.1);opacity:0}}
+@keyframes vUnlike{50%{transform:scale(.78)}}
 </style>
 </head>
 <body>
@@ -1510,10 +1522,11 @@ function paintV(i){var v=findV(i);if(!v)return;qa('[data-vl="'+i+'"]').forEach(f
 var l=qs('[data-vid="'+i+'"] [data-act="vlike"], [data-long="'+i+'"] [data-act="vlike"]');if(l){l.classList.toggle('liked',!!S.vlikes[i]);l.innerHTML=ic('heart',S.vlikes[i]?'fill':'')+'<span data-vl="'+esc(i)+'">'+num(v.likes)+'</span>';}}
 async function vlike(i,burstAt){if(!need())return;var v=findV(i);if(!v)return;var was=!!S.vlikes[i],remove=was&&!burstAt;
 if(remove){delete S.vlikes[i];v.likes=Math.max(0,(v.likes||0)-1);}else if(!was){S.vlikes[i]=1;v.likes=(v.likes||0)+1;Snd.like();hap(14);}
-paintV(i);try{if(remove){var d=await sb.from('video_likes').delete().eq('video_id',i).eq('username',me());if(d.error)throw d.error;}
+paintV(i);if(remove||!was)vPop(i,!remove);try{if(remove){var d=await sb.from('video_likes').delete().eq('video_id',i).eq('username',me());if(d.error)throw d.error;}
 else{var n=await sb.from('video_likes').insert([{video_id:i,username:me()}]);if(n.error&&n.error.code!=='23505')throw n.error;}
 var c=await sb.from('video_likes').select('video_id',{count:'exact',head:true}).eq('video_id',i);if(c.error)throw c.error;if(typeof c.count==='number'){v.likes=c.count;paintV(i);}}
 catch(e){if(remove){S.vlikes[i]=1;v.likes=(v.likes||0)+1;}else if(!was){delete S.vlikes[i];v.likes=Math.max(0,(v.likes||0)-1);}paintV(i);toast('Не удалось сохранить лайк: '+(e&&e.message?e.message:'ошибка базы'),'err');}}
+function vPop(i,on){qa('[data-vid="'+i+'"] [data-act="vlike"], [data-long="'+i+'"] [data-act="vlike"]').forEach(function(b){b.classList.remove('vpop','vunpop');void b.offsetWidth;b.classList.add(on?'vpop':'vunpop');setTimeout(function(){b.classList.remove('vpop','vunpop');},650);});}
 function heart(el,x,y){var b=document.createElement('div');b.className='burst';b.style.left=x+'px';b.style.top=y+'px';b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" width="96" height="96"><path d="M12 20.2s-7.4-4.6-7.4-9.9A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.4 2.9c0 5.3-7.4 9.9-7.4 9.9Z"/></svg>';el.appendChild(b);setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b);},760);}
 async function vdel(i){var d=await dlg({title:'Удалить видео?',text:'Ролик исчезнет у всех.',ok:'Удалить',danger:true});if(!d||!d.ok)return;
 var v=findV(i);S.videos=S.videos.filter(function(x){return x.id!==i;});renderVideos();
