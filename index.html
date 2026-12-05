@@ -266,7 +266,12 @@ select.fld option{background:#12121A}
 .msg.i{align-self:flex-start;background:var(--surf);border:1px solid var(--soft);border-bottom-left-radius:5px}
 .msg.o{align-self:flex-end;background:linear-gradient(135deg,#6C5CE7,#5A4AD1);color:#fff;border-bottom-right-radius:5px}
 .msg.pend{opacity:.55}.msg img,.msg video{max-width:100%;width:260px;border-radius:12px;margin-top:5px;display:block}
-.msg img+.msg-format,.msg video+.msg-format{margin-top:7px}.msg audio{display:block;width:min(250px,68vw);height:38px;margin-top:5px}
+.msg img+.msg-format,.msg video+.msg-format{margin-top:7px}
+.msg img[data-act="zoommsg"],.msg video:not(.circle-msg){width:min(360px,calc(100vw - 72px));max-width:100%;border-radius:18px;margin-top:0}
+.msg:has(>img[data-act="zoommsg"]),.msg:has(>video:not(.circle-msg)){padding:4px}
+.msg:has(>img[data-act="zoommsg"]) .msg-format,.msg:has(>video:not(.circle-msg)) .msg-format{padding:5px 10px 0}
+.msg:has(>img[data-act="zoommsg"]) .t,.msg:has(>video:not(.circle-msg)) .t,.msg:has(>img[data-act="zoommsg"]) .msg-author,.msg:has(>video:not(.circle-msg)) .msg-author,.msg:has(>img[data-act="zoommsg"]) .msg-reply,.msg:has(>video:not(.circle-msg)) .msg-reply,.msg:has(>img[data-act="zoommsg"]) .msg-forward,.msg:has(>video:not(.circle-msg)) .msg-forward,.msg:has(>img[data-act="zoommsg"]) .msg-reactions{margin-left:8px;margin-right:8px}
+.msg:has(>img[data-act="zoommsg"]) .msg-author,.msg:has(>video:not(.circle-msg)) .msg-author{margin-top:4px}.msg audio{display:block;width:min(250px,68vw);height:38px;margin-top:5px}
 .msg .voice-audio{display:none}
 .voice-player{display:flex;align-items:center;gap:10px;width:min(280px,70vw);min-width:210px;padding:9px 10px;margin-top:5px;border-radius:16px;background:rgba(0,0,0,.12);color:inherit}
 .msg.i .voice-player{background:var(--m3-surface-container-high)}
