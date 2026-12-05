@@ -267,9 +267,9 @@ select.fld option{background:#12121A}
 .msg.o{align-self:flex-end;background:linear-gradient(135deg,#6C5CE7,#5A4AD1);color:#fff;border-bottom-right-radius:5px}
 .msg.pend{opacity:.55}.msg img,.msg video{max-width:100%;width:260px;border-radius:12px;margin-top:5px;display:block}
 .msg img+.msg-format,.msg video+.msg-format{margin-top:7px}
-.msg img[data-act="zoommsg"],.msg video:not(.circle-msg){width:min(280px,calc(100vw - 96px));max-width:100%;border-radius:10px;margin:6px 0 0}
+.msg img[data-act="zoommsg"],.msg video:not(.circle-msg){width:100%;max-width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:10px;margin:6px 0 0}
 .msg>img[data-act="zoommsg"]:first-child,.msg>video:not(.circle-msg):first-child{margin:0;border-radius:22px 22px 0 0}
-.msg:has(>img[data-act="zoommsg"]),.msg:has(>video:not(.circle-msg)){padding:0}
+.msg:has(>img[data-act="zoommsg"]),.msg:has(>video:not(.circle-msg)){padding:0;width:min(300px,calc(100vw - 96px))}
 .msg:has(>img[data-act="zoommsg"]) .msg-format,.msg:has(>video:not(.circle-msg)) .msg-format{padding:7px 12px 0}
 .msg:has(>img[data-act="zoommsg"]) .t,.msg:has(>video:not(.circle-msg)) .t{padding:0 12px 6px}
 .msg:has(>img[data-act="zoommsg"]) .msg-author,.msg:has(>video:not(.circle-msg)) .msg-author,.msg:has(>img[data-act="zoommsg"]) .msg-reply,.msg:has(>video:not(.circle-msg)) .msg-reply,.msg:has(>img[data-act="zoommsg"]) .msg-forward,.msg:has(>video:not(.circle-msg)) .msg-forward{margin-left:12px;margin-right:12px}
