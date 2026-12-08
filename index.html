@@ -932,6 +932,19 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .vc-player{width:100%;max-height:46vh;border-radius:14px;background:#000;display:block;margin-bottom:10px}
 @media(max-width:520px){#topbar{gap:2px;padding-right:6px}#tbBrand{flex:0 1 auto;overflow:hidden;white-space:nowrap;font-size:20px}#tbBrand:after{display:none}#tbActions{flex-shrink:0;gap:0}#tbActions .ico{width:38px;height:38px;flex:0 0 38px}#tbActions .ico .av{width:32px;height:32px}}
 </style>
+<style>
+/* news tab (isolated) */
+#newsSeg{padding:8px 16px 0}
+#v-feed:not(.newsmode) #newsWrap{display:none}
+#v-feed.newsmode>:not(#newsSeg):not(#newsWrap):not(.ptr){display:none!important}
+#newsWrap .nnote{padding:10px 16px 4px;font-size:12px;color:var(--m3-on-surface-variant,#999)}
+.nitem{display:block;margin:8px 12px;padding:14px 16px;border-radius:20px;background:var(--m3-surface-container-low,rgba(255,255,255,.04));color:inherit;text-decoration:none}
+.nitem .nm{font-size:12px;color:var(--m3-on-surface-variant,#999);margin-bottom:6px}
+.nitem b{display:block;font-size:15px;line-height:1.35;margin-bottom:6px}
+.nitem p{margin:0;font-size:14px;line-height:1.45;color:var(--m3-on-surface-variant,#bbb)}
+.nitem .nl{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--m3-primary,#8ab4ff)}
+.nempty{padding:40px 20px;text-align:center;color:var(--m3-on-surface-variant,#999)}
+</style>
 </head>
 <body>
 <svg style="display:none" aria-hidden="true">
@@ -1039,6 +1052,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
   </header>
   <div id="views">
    <section class="view on" id="v-feed">
+    <div class="seg" id="newsSeg" role="group" aria-label="Посты или новости"><button type="button" class="on" data-nv="posts">Посты</button><button type="button" data-nv="news">Новости</button></div>
     <div class="stories" id="storiesRow"></div>
     <div class="fbar">
      <button class="chip on" data-f="all">Все</button>
@@ -1051,6 +1065,11 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
     <div class="fsearch" id="fsearch"><div class="sr"><svg class="ic"><use href="#i-search"/></svg><input id="feedSearch" class="fld" placeholder="Поиск по постам и #тегам…"></div><div class="tagrow" id="tagRow"></div></div>
     <div id="feedList"></div>
     <div style="padding:14px 14px 90px;text-align:center"><button class="btn sm" id="feedMore" style="display:none">Загрузить ещё</button></div>
+    <div id="newsWrap">
+     <div class="nnote">BBC News Русская служба · обновляется каждые 30 минут</div>
+     <div id="newsList"></div>
+     <div style="padding:14px 14px 90px;text-align:center"><button class="btn sm" id="newsMore" style="display:none">Загрузить ещё</button></div>
+    </div>
    </section>
 
    <section class="view" id="v-video">
@@ -2496,6 +2515,47 @@ boot();
 <script>
 setTimeout(function(){if(window.__OK&&!window.__ERR)return;var b=document.getElementById('boot');if(!b)return;b.classList.add('on');var p=document.getElementById('bootMsg');p.textContent=window.__ERR?('Ошибка запуска: '+window.__ERR+'. Перезалей index.html целиком и обнови (Ctrl+F5).'):'Файл загрузился не полностью. Перезалей index.html целиком через GitHub и обнови страницу.';},12000);
 if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+</script>
+<script>
+/* news tab (isolated): reads public.news_items, filled server-side from BBC Russian RSS */
+(function(){
+ try{
+  var view=document.getElementById('v-feed'),seg=document.getElementById('newsSeg'),list=document.getElementById('newsList'),more=document.getElementById('newsMore');
+  if(!view||!seg||!list)return;
+  /* anonymous read-only REST call: no second auth client, so the login session is untouched */
+  var API='https://ivvklbhmmzenpsowwhyk.supabase.co/rest/v1/news_items',KEY='sb_publishable_GddmUPNM1xlB9o5VNj62Sg_jBX1z5V6';
+  var PAGE=20,offset=0,busy=false,loadedAt=0;
+  function e(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function when(t){var d=new Date(t),s=(Date.now()-d.getTime())/1000;if(isNaN(s))return '';if(s<60)return 'только что';if(s<3600)return Math.floor(s/60)+' мин назад';if(s<86400)return Math.floor(s/3600)+' ч назад';return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});}
+  function safeLink(u){return /^https:\/\/(www\.)?bbc\.(co\.uk|com)\//i.test(u||'')?u:'';}
+  function card(n){var u=safeLink(n.link);return (u?'<a class="nitem" href="'+e(u)+'" target="_blank" rel="noopener noreferrer">':'<div class="nitem">')+
+   '<div class="nm">'+e(n.source||'BBC')+' · '+e(when(n.published_at))+'</div><b>'+e(n.title)+'</b>'+(n.summary?'<p>'+e(n.summary)+'</p>':'')+
+   (u?'<span class="nl">Читать полностью на BBC (может понадобиться VPN)</span></a>':'</div>');}
+  async function load(reset){
+   if(busy)return;busy=true;
+   if(reset){offset=0;list.innerHTML='<div class="nempty">Загружаем новости…</div>';more.style.display='none';}
+   try{
+    var res=await fetch(API+'?select=id,title,summary,link,source,published_at&order=published_at.desc,id.desc&offset='+offset+'&limit='+PAGE,{headers:{apikey:KEY,Accept:'application/json'}});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    var rows=await res.json();if(!Array.isArray(rows))rows=[];
+    if(reset)list.innerHTML='';
+    if(reset&&!rows.length)list.innerHTML='<div class="nempty">Новостей пока нет. Загляни чуть позже.</div>';
+    list.insertAdjacentHTML('beforeend',rows.map(card).join(''));
+    offset+=rows.length;loadedAt=Date.now();
+    more.style.display=rows.length===PAGE?'':'none';
+   }catch(x){if(reset)list.innerHTML='<div class="nempty">Не удалось загрузить новости. Попробуй ещё раз.</div>';}
+   busy=false;
+  }
+  function setMode(news){
+   view.classList.toggle('newsmode',news);
+   Array.prototype.forEach.call(seg.querySelectorAll('button'),function(b){b.classList.toggle('on',(b.dataset.nv==='news')===news);});
+   if(news&&(offset===0||Date.now()-loadedAt>5*60*1000))load(true);
+   view.scrollTop=0;
+  }
+  Array.prototype.forEach.call(seg.querySelectorAll('button'),function(b){b.addEventListener('click',function(){setMode(b.dataset.nv==='news');});});
+  more.addEventListener('click',function(){load(false);});
+ }catch(err){}
+})();
 </script>
 </body>
 </html>
