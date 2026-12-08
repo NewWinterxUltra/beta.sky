@@ -937,6 +937,9 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 #newsSeg{padding:8px 16px 0}
 #v-feed:not(.newsmode) #newsWrap{display:none}
 #v-feed.newsmode>:not(#newsSeg):not(#newsWrap):not(.ptr){display:none!important}
+.pstat:nth-child(4){background:var(--m3-surface-container-high);color:var(--m3-on-surface)}
+.pstat:nth-child(4) b{color:inherit;font-size:24px;font-weight:800}
+@media(max-width:480px){.pstats{gap:6px}.pstat{padding:14px 2px!important}.pstat span{letter-spacing:0!important;font-size:9.5px!important}.pstat:nth-child(n) b{font-size:20px!important}}
 #newsWrap .nnote{padding:10px 16px 4px;font-size:12px;color:var(--m3-on-surface-variant,#999)}
 .nitem{display:block;margin:8px 12px;padding:14px 16px;border-radius:20px;background:var(--m3-surface-container-low,rgba(255,255,255,.04));color:inherit;text-decoration:none}
 .nitem .nm{font-size:12px;color:var(--m3-on-surface-variant,#999);margin-bottom:6px}
@@ -1112,6 +1115,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
       <div class="pstat"><b id="stPosts">0</b><span>постов</span></div>
       <div class="pstat"><b id="stVideos">0</b><span>видео</span></div>
       <div class="pstat"><b id="stLikes">0</b><span>лайков</span></div>
+      <div class="pstat"><b id="stFollowers">0</b><span>подписчиков</span></div>
      </div>
      <div class="pbtns"><button class="btn sm" id="pEdit" style="flex:1"><svg class="ic s"><use href="#i-edit"/></svg>Редактировать</button><button class="btn sm" id="pSet" style="flex:1"><svg class="ic s"><use href="#i-cog"/></svg>Настройки</button></div>
     </div>
@@ -2245,11 +2249,11 @@ async function openUserProfile(username){if(!username)return;if(username===me())
 async function loadProfile(){var u=S.user||{username:'guest'};id('pName').textContent='@'+u.username;id('pBio').textContent=guest()?'Гостевой режим — только просмотр.':(u.bio||'Твоя сеть. Твои правила.');
 avp(id('pAv'),u.username,u.avatar);id('pWarn').innerHTML=(!guest()&&u.anon)?'<div class="warn">⚠ Анонимный аккаунт живёт только в этом браузере. Задай пароль в «Редактировать», чтобы входить с других устройств.</div>':'';
 id('pEdit').style.display=guest()?'none':'';var l=id('pList');
-if(guest()){['stPosts','stVideos','stLikes'].forEach(function(k){id(k).textContent='0';});l.innerHTML='<div class="empty">'+ic('user')+'<b>Это гостевой профиль</b>Создай аккаунт, чтобы публиковать и звонить.<div style="margin-top:14px"><button class="btn sm p" data-act="guestregister">Создать аккаунт</button></div></div>';return;}
+if(guest()){['stPosts','stVideos','stLikes','stFollowers'].forEach(function(k){id(k).textContent='0';});l.innerHTML='<div class="empty">'+ic('user')+'<b>Это гостевой профиль</b>Создай аккаунт, чтобы публиковать и звонить.<div style="margin-top:14px"><button class="btn sm p" data-act="guestregister">Создать аккаунт</button></div></div>';return;}
 l.innerHTML=skel(3,40);
 try{var p=await sb.from('posts').select('*').eq('author_username',me()).order('created_at',{ascending:false}).limit(60);S.my=p.data||[];var lk=0;S.my.forEach(function(x){lk+=(x.likes||0);});
 var v=await sb.from('videos').select('*').eq('author_username',me()).order('created_at',{ascending:false}).limit(60);S.myv=v.data||[];
-id('stPosts').textContent=S.my.length;id('stVideos').textContent=S.myv.length;id('stLikes').textContent=lk;try{var mu=await sb.from('users').select('music_url,music_title').eq('id',S.user.id).maybeSingle();if(!mu.error&&mu.data){S.user.music_url=mu.data.music_url||'';S.user.music_title=mu.data.music_title||'';}}catch(me){ }renderProfile();renderProfileMusic();}
+id('stPosts').textContent=S.my.length;id('stVideos').textContent=S.myv.length;id('stLikes').textContent=lk;try{var fq=await sb.from('follows').select('id',{count:'exact',head:true}).eq('following',me());if(!fq.error)id('stFollowers').textContent=fq.count||0;}catch(fe){}try{var mu=await sb.from('users').select('music_url,music_title').eq('id',S.user.id).maybeSingle();if(!mu.error&&mu.data){S.user.music_url=mu.data.music_url||'';S.user.music_title=mu.data.music_title||'';}}catch(me){ }renderProfile();renderProfileMusic();}
 catch(e){l.innerHTML='<div class="empty"><b>Не удалось загрузить</b>Проверь соединение.</div>';}}
 function renderProfile(){var l=id('pList');qa('.ptabs button').forEach(function(b){b.classList.toggle('on',b.dataset.pt===S.pt);});
 if(S.pt==='posts'){if(!S.my.length){l.innerHTML='<div class="empty">'+ic('home')+'<b>Пока нет постов</b>Нажми ＋ на вкладке «Лента».</div>';return;}
