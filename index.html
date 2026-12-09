@@ -2939,12 +2939,15 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
   /* ===== ссылка из QR: #pay=НОМЕР ===== */
   function payFromHash(){var mm=(location.hash||'').match(/[#&]pay=@?([A-Za-z0-9_.\-]{2,40})/);if(!mm)return;var to=decodeURIComponent(mm[1]);
    try{history.replaceState(null,'',location.pathname+location.search);}catch(x){}
-   var t0=Date.now();(function wait(){if(window.__OK&&logged()){openSend({to:to});return;}
-    if(Date.now()-t0>15000||(window.__OK&&Date.now()-t0>4000&&!logged())){needLogin();return;}setTimeout(wait,400);})();}
+   try{sessionStorage.setItem('sky_pay',to);}catch(x){}
+   var t0=Date.now();(function wait(){if(window.__OK&&logged()){pendingPay();return;}
+    if(Date.now()-t0>15000||(window.__OK&&Date.now()-t0>4000&&!logged())){sheet('Перевод SkyToken','<div class="empty">Войди в аккаунт — сразу после входа откроется перевод.</div>');return;}setTimeout(wait,400);})();}
+  function pendingPay(){var to='';try{to=sessionStorage.getItem('sky_pay')||'';}catch(x){}if(!to||!logged()||!window.__OK)return;try{sessionStorage.removeItem('sky_pay');}catch(x){}
+   document.querySelectorAll('.skm').forEach(function(m){close(m);});openSend({to:to});}
   addEventListener('hashchange',payFromHash);payFromHash();
 
   /* ===== следим за профилями ===== */
-  var pend=false;function tick(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;fillPills();renderOwn(false);syncButtons();});}
+  var pend=false;function tick(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;fillPills();renderOwn(false);syncButtons();pendingPay();});}
   new MutationObserver(tick).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)renderOwn(true);});
   addEventListener('storage',syncButtons);
