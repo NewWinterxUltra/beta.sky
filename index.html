@@ -947,6 +947,73 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .nitem p{margin:0;font-size:14px;line-height:1.45;color:var(--m3-on-surface-variant,#bbb)}
 .nitem .nl{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--m3-primary,#8ab4ff)}
 .nempty{padding:40px 20px;text-align:center;color:var(--m3-on-surface-variant,#999)}
+/* SkyToken card & badge (isolated) */
+#skyCard{margin:16px 0 6px;container-type:inline-size}
+.skc{position:relative;width:100%;aspect-ratio:1.586;border-radius:6.2cqw;overflow:hidden;color:#fff;cursor:pointer;
+ background:radial-gradient(60% 75% at 52% 52%,rgba(120,190,255,.55),transparent 70%),
+ conic-gradient(from 210deg at 52% 52%,#1556dd,#2b7cff 18%,#1a5fe6 34%,#3a8eff 52%,#1652dc 70%,#2f82ff 86%,#1556dd);
+ box-shadow:0 1.8cqw 6cqw rgba(22,82,220,.38),inset 0 0 0 1px rgba(255,255,255,.14);
+ transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s cubic-bezier(.2,.8,.2,1);
+ -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.skc.tilt{transition:transform .08s linear}
+.skc::before{content:"";position:absolute;inset:-20% -40%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.16) 50%,transparent 58%);
+ transform:translateX(-30%);animation:skSheen 7s ease-in-out infinite;pointer-events:none}
+.skc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(40% 50% at var(--gx,70%) var(--gy,30%),rgba(255,255,255,.18),transparent 70%)}
+@keyframes skSheen{0%,18%{transform:translateX(-35%)}55%,100%{transform:translateX(35%)}}
+.skc .bal{position:absolute;left:6.5cqw;top:33%;display:flex;align-items:center;gap:3.2cqw;white-space:nowrap}
+.skc .bal svg{width:10.5cqw;height:10.5cqw;flex:none;filter:drop-shadow(0 0 2.2cqw rgba(190,225,255,.85));animation:skGlow 3.4s ease-in-out infinite}
+@keyframes skGlow{0%,100%{filter:drop-shadow(0 0 1.6cqw rgba(190,225,255,.7))}50%{filter:drop-shadow(0 0 3cqw rgba(210,235,255,1))}}
+.skc .num{font-family:"Unbounded","Google Sans Flex",system-ui,sans-serif;font-weight:600;font-size:8.6cqw;letter-spacing:-.04em;line-height:1}
+.skc .num small{font-size:.58em;font-weight:500;letter-spacing:0}
+.skc .unit{font-family:"Unbounded","Google Sans Flex",system-ui,sans-serif;font-weight:500;font-size:6.4cqw;color:#a8d3ff;letter-spacing:-.02em;line-height:1}
+.skc .wk{position:absolute;left:7cqw;top:calc(33% + 13cqw);font-family:"Unbounded","Google Sans Flex",system-ui,sans-serif;font-weight:400;font-size:3.4cqw;color:rgba(225,238,255,.82)}
+.skc .who{position:absolute;left:7cqw;bottom:8cqw;font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:700;font-size:4.1cqw;letter-spacing:.06em;text-transform:uppercase;
+ max-width:60cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skc .chip{position:absolute;right:14cqw;top:12%;width:12cqw;height:8.8cqw;border-radius:2.6cqw;border:0;padding:0;cursor:pointer;
+ background:linear-gradient(160deg,#ffffff,#dfe4ec 55%,#c7ced9);box-shadow:0 .8cqw 2cqw rgba(0,20,80,.35),inset 0 1px 0 #fff;display:flex;align-items:center;justify-content:center}
+.skc .chip svg{width:4.8cqw;height:4.8cqw;color:#3a4352}
+.skc .chip:active{transform:scale(.94)}
+.skc .code{position:absolute;right:3.2cqw;top:9%;bottom:9%;writing-mode:vertical-rl;font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:500;
+ font-size:3cqw;line-height:1.35;letter-spacing:.22em;color:rgba(255,255,255,.3);white-space:normal;word-spacing:.6em;overflow:hidden}
+.skc .spk{position:absolute;width:2.6cqw;height:2.6cqw;color:#fff;opacity:.85;animation:skTw 3s ease-in-out infinite}
+.skc .spk svg{width:100%;height:100%;display:block}
+@keyframes skTw{0%,100%{opacity:.25;scale:.7}50%{opacity:1;scale:1.1}}
+.skc.load .num,.skc.load .unit,.skc.load .wk{opacity:.5}
+/* значок у чужого профиля */
+.skypill-slot{margin:10px 0 0}
+.skypill{display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;padding:8px 12px 8px 14px;border-radius:999px;
+ background:var(--m3-surface-container-highest,#2a2a33);color:var(--m3-on-surface,#fff);font:500 15px/1 var(--font,system-ui,sans-serif);animation:skPill .45s cubic-bezier(.2,.8,.2,1) both}
+.skypill svg.st{width:18px;height:18px}
+.skypill svg.st path:first-of-type{fill:#5b8def}.skypill svg.st path:last-of-type{fill:#2a62dc;opacity:.7}
+.skypill b{font-family:"Unbounded",var(--font,system-ui),sans-serif;font-weight:600;font-size:15px;letter-spacing:-.02em}
+.skypill b small{font-size:.72em;font-weight:500}
+.skypill .chev{width:16px;height:16px;opacity:.7}
+@keyframes skPill{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+/* окно SkyToken */
+.skm{position:fixed;inset:0;z-index:140;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);animation:skFade .25s ease both}
+.skm .box{width:100%;max-width:520px;max-height:88vh;overflow-y:auto;background:var(--m3-surface,#fff);color:var(--m3-on-surface,#111);border-radius:28px 28px 0 0;
+ padding:18px 18px calc(22px + var(--sab,0px));animation:skUp .38s cubic-bezier(.2,.8,.2,1) both;container-type:inline-size}
+@media(min-width:700px){.skm{align-items:center}.skm .box{border-radius:28px}}
+.skm .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.skm .hd b{font-family:"Unbounded",var(--font),sans-serif;font-weight:600;font-size:18px}
+.skm .x{border:0;background:var(--m3-surface-container-high,#eee);color:inherit;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer}
+.skm h4{margin:18px 2px 8px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--m3-on-surface-variant,#666)}
+.skm .bigbal{display:flex;align-items:center;gap:10px;font-family:"Unbounded",var(--font),sans-serif;font-weight:600;font-size:30px;margin:4px 2px}
+.skm .bigbal svg{width:34px;height:34px}
+.skm .bigbal svg path:first-of-type{fill:#5b8def}.skm .bigbal svg path:last-of-type{fill:#2a62dc;opacity:.7}
+.skm .bigbal .n small{font-size:.6em;font-weight:500}
+.skm .bigbal .u{font-size:16px;font-weight:500;color:var(--m3-primary,#6750a4)}
+.skm .row{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--m3-outline-variant,rgba(0,0,0,.08))}
+.skm .row:last-child{border-bottom:0}
+.skm .row i{font-style:normal;font-size:20px;width:28px;text-align:center;flex:none}
+.skm .row div{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.skm .row div small{display:block;color:var(--m3-on-surface-variant,#777);font-size:12px;margin-top:2px}
+.skm .row b{font-family:"Unbounded",var(--font),sans-serif;font-weight:600;font-size:14px;color:#1f6fff;white-space:nowrap}
+.skm .empty{padding:14px 4px;color:var(--m3-on-surface-variant,#777);font-size:14px}
+@keyframes skFade{from{opacity:0}}
+@keyframes skUp{from{translate:0 40px;opacity:0}}
+@media (prefers-reduced-motion:reduce){.skc::before,.skc .bal svg,.skc .spk{animation:none}.skc{transition:none}}
 /* call open/close animation (isolated) */
 @keyframes fsReveal{from{clip-path:circle(0% at 50% 90%);opacity:.6}to{clip-path:circle(150% at 50% 90%);opacity:1}}
 @keyframes fsRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
@@ -979,6 +1046,8 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 #incoming:not(.on){animation:fsUp .32s cubic-bezier(.55,0,.75,.35) both;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#call,#gcall,#incoming{transition:none}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
 </head>
 <body>
 <svg style="display:none" aria-hidden="true">
@@ -1142,6 +1211,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
       <div class="av a84" id="pAv">A</div>
       <div class="in"><h3 id="pName">@anon</h3><div class="bio" id="pBio">Твоя сеть. Твои правила.</div></div>
      </div>
+     <div id="skyCard" hidden></div>
      <div class="pstats">
       <div class="pstat"><b id="stPosts">0</b><span>постов</span></div>
       <div class="pstat"><b id="stVideos">0</b><span>видео</span></div>
@@ -2277,7 +2347,7 @@ var timer=setTimeout(async function(){if(undone)return;try{var a=await sb.from('
 toast('Переписка очищена','ok','Вернуть',function(){if(undone)return;undone=true;clearTimeout(timer);delete S.clearPending[p];if(last)S.last[p]=last;if(S.peer===p){S.msgs=bk.slice();S.sig='';renderMsgs(true);}renderUsers();toast('Возвращено','ok');});}
 function showTyping(){id('typing').innerHTML='печатает<i></i><i></i><i></i>';id('roomStatus').textContent='печатает…';clearTimeout(S.typT);S.typT=setTimeout(function(){id('typing').innerHTML='';if(S.peer)id('roomStatus').textContent=S.online[S.peer]?'в сети':'не в сети';},2600);}
 function notifyTyp(){if(!S.peer||guest())return;var n=Date.now();if(n-S.typAt<1700)return;S.typAt=n;send(S.peer,{k:'typ'});}
-async function openUserProfile(username){if(!username)return;if(username===me()){setTab('profile');return;}try{var r=await sb.from('users').select('username,avatar,bio,created_at,music_url,music_title').eq('username',username).maybeSingle();if(r.error||!r.data){toast('Профиль недоступен','warn');return;}var u=r.data,blocked=S.blocked.indexOf(username)>=0;var pc=await sb.from('posts').select('id',{count:'exact',head:true}).eq('author_username',username);var fc=await sb.from('follows').select('id',{count:'exact',head:true}).eq('following',username);await loadFollows();var isF=S.following.indexOf(username)>=0;var vc=await sb.from('videos').select('id',{count:'exact',head:true}).eq('author_username',username);var music=u.music_url?'<div style="padding:12px;border:1px solid var(--line);border-radius:15px;margin:12px 0"><b style="display:block;margin-bottom:8px">♫ '+esc(u.music_title||'Музыка профиля')+'</b><audio controls preload="none" src="'+esc(u.music_url)+'" style="width:100%;height:38px"></audio></div>':'<div class="muted" style="font-size:12px;margin:12px 0">Музыка не добавлена</div>';sheet('Профиль @'+esc(u.username),'<div style="display:flex;gap:13px;align-items:center">'+av(u.username,u.avatar,'a84')+'<div style="min-width:0"><b style="font-size:18px">@'+esc(u.username)+'</b><div class="muted" style="font-size:13px;margin-top:5px">'+esc(u.bio||'Пользователь пока ничего о себе не рассказал.')+'</div><div class="muted" style="font-size:11px;margin-top:5px">В ANONET с '+esc(new Date(u.created_at).toLocaleDateString('ru-RU'))+'</div></div></div><div class="pstats" style="margin:12px 0"><div class="pstat"><b>'+(pc.count||0)+'</b><span>постов</span></div><div class="pstat"><b>'+(vc.count||0)+'</b><span>видео</span></div><div class="pstat"><b id="upFollowers">'+(fc.count||0)+'</b><span>подписчиков</span></div></div>'+music+(guest()?'':'<button class="btn'+(isF?'':' p')+' w" id="upFollow" style="margin-bottom:8px">'+(isF?'Вы подписаны':'Подписаться')+'</button>')+'<button class="btn '+(guest()?'p':'')+' w" id="upChat" '+(blocked?'disabled':'')+'>Написать сообщение</button><button class="btn d w" id="upBlock" style="margin-top:8px">'+(blocked?'Разблокировать':'Заблокировать участника')+'</button>',function(){id('upChat').onclick=function(){closeSheet();openRoom(username);};var fb=id('upFollow');if(fb)fb.onclick=function(){toggleFollow(username,fb);};id('upBlock').onclick=function(){toggleUserBlock(username,!blocked);};});}catch(e){toast('Не удалось загрузить профиль','err');}}
+async function openUserProfile(username){if(!username)return;if(username===me()){setTab('profile');return;}try{var r=await sb.from('users').select('username,avatar,bio,created_at,music_url,music_title').eq('username',username).maybeSingle();if(r.error||!r.data){toast('Профиль недоступен','warn');return;}var u=r.data,blocked=S.blocked.indexOf(username)>=0;var pc=await sb.from('posts').select('id',{count:'exact',head:true}).eq('author_username',username);var fc=await sb.from('follows').select('id',{count:'exact',head:true}).eq('following',username);await loadFollows();var isF=S.following.indexOf(username)>=0;var vc=await sb.from('videos').select('id',{count:'exact',head:true}).eq('author_username',username);var music=u.music_url?'<div style="padding:12px;border:1px solid var(--line);border-radius:15px;margin:12px 0"><b style="display:block;margin-bottom:8px">♫ '+esc(u.music_title||'Музыка профиля')+'</b><audio controls preload="none" src="'+esc(u.music_url)+'" style="width:100%;height:38px"></audio></div>':'<div class="muted" style="font-size:12px;margin:12px 0">Музыка не добавлена</div>';sheet('Профиль @'+esc(u.username),'<div style="display:flex;gap:13px;align-items:center">'+av(u.username,u.avatar,'a84')+'<div style="min-width:0"><b style="font-size:18px">@'+esc(u.username)+'</b><div class="muted" style="font-size:13px;margin-top:5px">'+esc(u.bio||'Пользователь пока ничего о себе не рассказал.')+'</div><div class="muted" style="font-size:11px;margin-top:5px">В ANONET с '+esc(new Date(u.created_at).toLocaleDateString('ru-RU'))+'</div></div></div><div class="skypill-slot" data-sky="'+esc(u.username)+'"></div><div class="pstats" style="margin:12px 0"><div class="pstat"><b>'+(pc.count||0)+'</b><span>постов</span></div><div class="pstat"><b>'+(vc.count||0)+'</b><span>видео</span></div><div class="pstat"><b id="upFollowers">'+(fc.count||0)+'</b><span>подписчиков</span></div></div>'+music+(guest()?'':'<button class="btn'+(isF?'':' p')+' w" id="upFollow" style="margin-bottom:8px">'+(isF?'Вы подписаны':'Подписаться')+'</button>')+'<button class="btn '+(guest()?'p':'')+' w" id="upChat" '+(blocked?'disabled':'')+'>Написать сообщение</button><button class="btn d w" id="upBlock" style="margin-top:8px">'+(blocked?'Разблокировать':'Заблокировать участника')+'</button>',function(){id('upChat').onclick=function(){closeSheet();openRoom(username);};var fb=id('upFollow');if(fb)fb.onclick=function(){toggleFollow(username,fb);};id('upBlock').onclick=function(){toggleUserBlock(username,!blocked);};});}catch(e){toast('Не удалось загрузить профиль','err');}}
 async function loadProfile(){var u=S.user||{username:'guest'};id('pName').textContent='@'+u.username;id('pBio').textContent=guest()?'Гостевой режим — только просмотр.':(u.bio||'Твоя сеть. Твои правила.');
 avp(id('pAv'),u.username,u.avatar);id('pWarn').innerHTML=(!guest()&&u.anon)?'<div class="warn">⚠ Анонимный аккаунт живёт только в этом браузере. Задай пароль в «Редактировать», чтобы входить с других устройств.</div>':'';
 id('pEdit').style.display=guest()?'none':'';var l=id('pList');
@@ -2596,6 +2666,87 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
   }
   Array.prototype.forEach.call(seg.querySelectorAll('button'),function(b){b.addEventListener('click',function(){setMode(b.dataset.nv==='news');});});
   more.addEventListener('click',function(){load(false);});
+ }catch(err){}
+})();
+</script>
+<script>
+/* SkyToken (isolated): карточка в своём профиле, значок «Баланс» у чужих, окно с историей.
+   Начисляет только сервер (таблица sky_awards); здесь — только чтение. */
+(function(){
+ try{
+  var API='https://ivvklbhmmzenpsowwhyk.supabase.co/rest/v1/',KEY='sb_publishable_GddmUPNM1xlB9o5VNj62Sg_jBX1z5V6';
+  var HDR={apikey:KEY,Accept:'application/json','Content-Type':'application/json'};
+  var cache={},uid=0;
+  function e(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  async function wallet(u,force){var c=cache[u];if(c&&!force&&Date.now()-c.t<30000)return c.w;
+   var r=await fetch(API+'rpc/sky_wallet',{method:'POST',headers:HDR,body:JSON.stringify({p_username:u})});if(!r.ok)throw new Error('wallet '+r.status);
+   var w=await r.json();cache[u]={w:w,t:Date.now()};return w;}
+  async function history(u){var r=await fetch(API+'sky_awards?select=amount,note,kind,created_at&username=eq.'+encodeURIComponent(u)+'&order=created_at.desc&limit=60',{headers:HDR});return r.ok?r.json():[];}
+  function parts(n){var v=(Math.round((+n||0)*100)/100).toFixed(2).split('.');return {i:v[0].replace(/\B(?=(\d{3})+(?!\d))/g,' '),d:v[1]};}
+  function star(cls){var g='skg'+(++uid);return '<svg class="'+(cls||'')+'" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="'+g+'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#cfe6ff"/><stop offset="1" stop-color="#8ec2ff"/></linearGradient>'+
+   '<linearGradient id="'+g+'b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f4ff"/><stop offset="1" stop-color="#6fa8ff"/></linearGradient></defs>'+
+   '<path d="M32 2 L38 26 L62 32 L38 38 L32 62 L26 38 L2 32 L26 26 Z" fill="url(#'+g+'a)"/>'+
+   '<path d="M32 2 L38 26 L32 32 Z M62 32 L38 38 L32 32 Z M32 62 L26 38 L32 32 Z M2 32 L26 26 L32 32 Z" fill="url(#'+g+'b)" opacity=".55"/>'+
+   '<circle cx="32" cy="32" r="3.2" fill="#fff"/></svg>';}
+  var SPK='<svg viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z" fill="currentColor"/></svg>';
+  var QR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 14h.01M17.5 14h.01M14 17.5h.01M17 17l4 4M21 14v.01"/></svg>';
+  var CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  function code(u){var A='ABCDEFGHJKLMNPQRSTUVWXYZ0123456789',h=2166136261,out='';for(var i=0;i<u.length;i++){h^=u.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+   var x=h;for(var k=0;k<20;k++){x=Math.imul(x^(x>>>15),2246822519)>>>0;x=(x+k*2654435761)>>>0;out+=A[x%A.length];}
+   return 'FSKY '+out.match(/.{4}/g).join(' ');}
+  function weekText(w){var n=+w.week||0;if(n>0){var p=parts(n);return '+'+p.i+(p.d!=='00'?','+p.d:'')+' за эту неделю';}return (+w.balance>0)?'Новых наград за неделю пока нет':'Получай SkyToken за достижения';}
+  var SPARKS=[[62,30],[49,68],[27,82],[77,80],[13,76],[56,14]];
+  function cardHTML(u,w){var p=parts(w.balance);
+   return '<div class="skc" role="button" tabindex="0" aria-label="SkyToken: баланс '+e(p.i+','+p.d)+'">'+
+    SPARKS.map(function(s,i){return '<span class="spk" style="left:'+s[0]+'%;top:'+s[1]+'%;animation-delay:'+(i*.55)+'s">'+SPK+'</span>';}).join('')+
+    '<div class="bal">'+star()+'<span class="num" data-v="'+(+w.balance||0)+'">'+p.i+'<small>.'+p.d+'</small></span><span class="unit">SkyToken</span></div>'+
+    '<div class="wk">'+e(weekText(w))+'</div><div class="who">'+e(u)+'</div>'+
+    '<button class="chip" aria-label="История и награды">'+QR+'</button><div class="code">'+e(code(u))+'</div></div>';}
+  function countUp(el){var num=el.querySelector('.num');if(!num)return;var to=+num.dataset.v||0;if(!to||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   var t0=performance.now(),D=900;(function f(t){var k=Math.min(1,(t-t0)/D),v=to*(1-Math.pow(1-k,3)),p=parts(v);num.innerHTML=p.i+'<small>.'+p.d+'</small>';if(k<1)requestAnimationFrame(f);})(t0);}
+  function tilt(card){card.addEventListener('pointermove',function(ev){var r=card.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
+    card.classList.add('tilt');card.style.setProperty('--ry',((x-.5)*10).toFixed(2)+'deg');card.style.setProperty('--rx',((.5-y)*8).toFixed(2)+'deg');
+    card.style.setProperty('--gx',(x*100).toFixed(1)+'%');card.style.setProperty('--gy',(y*100).toFixed(1)+'%');});
+   ['pointerleave','pointerup','pointercancel'].forEach(function(n){card.addEventListener(n,function(){card.classList.remove('tilt');card.style.setProperty('--rx','0deg');card.style.setProperty('--ry','0deg');});});}
+  /* ---- своя карточка ---- */
+  var own=document.getElementById('skyCard');
+  function myName(){var n=document.getElementById('pName'),ed=document.getElementById('pEdit');if(!n||!ed||ed.style.display==='none')return '';var u=(n.textContent||'').replace(/^@/,'').trim();return (u&&u!=='anon'&&u!=='guest')?u:'';}
+  var ownBusy=false;
+  async function renderOwn(force){if(!own||ownBusy)return;var u=myName(),v=document.getElementById('v-profile');
+   if(!u){own.hidden=true;own.dataset.u='';return;}
+   if(!force&&own.dataset.u===u&&Date.now()-(+own.dataset.t||0)<30000)return;
+   if(v&&!v.classList.contains('on')&&own.dataset.u===u)return;
+   ownBusy=true;try{var first=own.dataset.u!==u;var w=await wallet(u,true);own.innerHTML=cardHTML(u,w);own.hidden=false;own.dataset.u=u;own.dataset.t=Date.now();
+    var c=own.querySelector('.skc');tilt(c);if(first)countUp(c);c.addEventListener('click',function(){openModal(u,true);});
+    c.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openModal(u,true);}});}
+   catch(x){if(!own.innerHTML)own.hidden=true;}ownBusy=false;}
+  /* ---- значок у чужого профиля ---- */
+  function fillPills(){var l=document.querySelectorAll('.skypill-slot:not([data-done])');for(var i=0;i<l.length;i++)(function(slot){slot.setAttribute('data-done','1');var u=slot.getAttribute('data-sky');if(!u)return;
+   wallet(u).then(function(w){var p=parts(w.balance);slot.innerHTML='<button class="skypill" type="button">Баланс: '+star('st')+'<b>'+p.i+'<small>,'+p.d+'</small></b>'+CHEV+'</button>';
+    slot.firstChild.addEventListener('click',function(){openModal(u,false);});}).catch(function(){});})(l[i]);}
+  /* ---- окно ---- */
+  var RULES=[['❤️','Лайк на твой пост или видео','от другого человека','+0,25'],['💬','Комментарий к твоему посту','','+0,5'],['👤','Новый подписчик','','+2'],
+   ['✍️','Первый пост, первое видео','первая история — +5','+10'],['🔥','Пост набрал 5 лайков','10 лайков — ещё +15','+5'],['🏆','Самый популярный пост дня','подводим итоги в 00:05 по Москве','+10'],['👑','Самый популярный пост недели','по понедельникам','+50']];
+  function icon(k){return {like:'❤️',comment:'💬',follower:'👤',first:'✍️',hot5:'🔥',hot10:'🔥',top_day:'🏆',top_week:'👑'}[k]||'✦';}
+  function when(t){var d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});}
+  async function openModal(u,mine){closeModal();var m=document.createElement('div');m.className='skm';m.id='skyModal';
+   m.innerHTML='<div class="box" role="dialog" aria-label="SkyToken"><div class="hd"><b>'+(mine?'Мои SkyToken':'SkyToken · @'+e(u))+'</b><button class="x" aria-label="Закрыть">✕</button></div>'+
+    '<div class="body"><div class="empty">Загружаем…</div></div></div>';
+   document.body.appendChild(m);m.addEventListener('click',function(ev){if(ev.target===m||ev.target.closest('.x'))closeModal();});
+   try{var w=await wallet(u,true),h=await history(u),p=parts(w.balance),html='';
+    if(mine){html+='<div id="skyModalCard" style="container-type:inline-size">'+cardHTML(u,w)+'</div>';}
+    else html+='<div class="bigbal">'+star()+'<span class="n">'+p.i+'<small>,'+p.d+'</small></span><span class="u">SkyToken</span></div>';
+    html+='<h4>История</h4>'+(h.length?h.map(function(a){var q=parts(a.amount);return '<div class="row"><i>'+icon(a.kind)+'</i><div>'+e(a.note||'Награда')+'<small>'+e(when(a.created_at))+'</small></div><b>+'+q.i+(q.d!=='00'?','+q.d:'')+'</b></div>';}).join(''):'<div class="empty">Пока ни одной награды.</div>');
+    html+='<h4>Как заработать</h4>'+RULES.map(function(r){return '<div class="row"><i>'+r[0]+'</i><div>'+e(r[1])+(r[2]?'<small>'+e(r[2])+'</small>':'')+'</div><b>'+r[3]+'</b></div>';}).join('');
+    var body=m.querySelector('.body');if(body){body.innerHTML=html;var mc=m.querySelector('#skyModalCard .skc');if(mc){mc.style.cursor='default';tilt(mc);}}}
+   catch(x){var b=m.querySelector('.body');if(b)b.innerHTML='<div class="empty">Не удалось загрузить. Проверь интернет.</div>';}}
+  function closeModal(){var m=document.getElementById('skyModal');if(m)m.remove();}
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeModal();});
+  /* ---- следим за открытием профилей ---- */
+  var pend=false;function tick(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;fillPills();renderOwn(false);});}
+  new MutationObserver(tick).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)renderOwn(true);});
+  tick();
  }catch(err){}
 })();
 </script>
