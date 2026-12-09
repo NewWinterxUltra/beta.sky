@@ -1,0 +1,2 @@
+-- SkyToken: переводы только по номеру кошелька (FSKY + 20 символов) или QR; номер операции (tx) в ответе и истории.
+-- Функции sky_resolve, sky_transfer, sky_history пересозданы в базе (миграция sky_transfer_by_code_only).
