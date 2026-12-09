@@ -1087,6 +1087,56 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .dst{background:var(--m3-surface-container,#f3edf7);border-radius:16px;padding:12px 14px}
 .dst b{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:700;font-size:14.5px;letter-spacing:.04em}
 .dst .who2{display:block;margin:4px 0 0}
+/* motion layer 2 (isolated): анимации закрытия и вкладка «Чаты» */
+.fx-ghost{pointer-events:none!important}
+@keyframes fxFadeOut{to{opacity:0}}
+@keyframes fxDown{to{transform:translateY(105%)}}
+@keyframes fxShrink{to{opacity:0;transform:scale(.9)}}
+@keyframes fxRight{to{transform:translateX(100%)}}
+@keyframes fxStoryIn{from{opacity:0;transform:scale(.9)}}
+@keyframes fxRoomIn{from{transform:translateX(100%)}}
+@keyframes fxRowIn{from{opacity:0;transform:translateX(-16px)}}
+@keyframes fxMsgs{from{opacity:0;transform:translateY(10px)}}
+@keyframes fxPopIn{from{opacity:0;transform:scale(.6)}}
+/* шторка снизу */
+#sheet.fx-out .scrim{animation:fxFadeOut .26s ease-in forwards}
+#sheet.fx-out .panel{animation:fxDown .26s cubic-bezier(.4,0,1,1) forwards}
+/* диалог */
+#dlg.fx-out{animation:fxFadeOut .2s ease-in forwards}
+#dlg.fx-out .dbox{animation:fxShrink .2s ease-in forwards}
+/* истории */
+#story.on:not(.fx-out){animation:fxStoryIn .32s cubic-bezier(.2,.8,.2,1)}
+#story.fx-out{animation:fxShrink .24s ease-in forwards}
+/* просмотр фото/видео */
+#lightbox.fx-out{animation:fxFadeOut .22s ease-in forwards}
+#lightbox.fx-out img,#lightbox.fx-out video{animation:fxShrink .22s ease-in forwards}
+/* экран чата */
+@media(max-width:899px){
+ #room.on:not(.fx-out){animation:fxRoomIn .34s cubic-bezier(.2,.8,.2,1)}
+ #room.fx-out{animation:fxRight .28s cubic-bezier(.4,0,1,1) forwards}
+}
+@media(min-width:900px){#room.fx-out{animation:fxFadeOut .2s ease-in forwards}}
+#room.on #msgs{animation:fxMsgs .4s .08s cubic-bezier(.2,.8,.2,1) both}
+#jump.on{animation:fxPopIn .26s cubic-bezier(.3,1.6,.5,1)}
+/* вкладка «Чаты»: строки появляются по очереди */
+#chatList.fx-enter .urow,#chatList.fx-enter .space-label{animation:fxRowIn .42s cubic-bezier(.2,.8,.2,1) both}
+#chatList.fx-enter>*:nth-child(1) .urow,#chatList.fx-enter .urow:nth-child(1){animation-delay:.02s}
+#chatList.fx-enter .urow:nth-child(2){animation-delay:.05s}
+#chatList.fx-enter .urow:nth-child(3){animation-delay:.08s}
+#chatList.fx-enter .urow:nth-child(4){animation-delay:.11s}
+#chatList.fx-enter .urow:nth-child(5){animation-delay:.14s}
+#chatList.fx-enter .urow:nth-child(6){animation-delay:.17s}
+#chatList.fx-enter .urow:nth-child(7){animation-delay:.2s}
+#chatList.fx-enter .urow:nth-child(n+8){animation-delay:.23s}
+.urow{transition:background-color .2s,transform .16s}
+.urow:active{transform:scale(.985)}
+/* окна кошелька */
+.skm.fx-out{animation:fxFadeOut .24s ease-in forwards;pointer-events:none}
+.skm.fx-out .box{animation:fxDown .24s cubic-bezier(.4,0,1,1) forwards}
+.skw.fx-out{animation:fxRight .26s cubic-bezier(.4,0,1,1) forwards;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+ #story.on,#room.on,#room.on #msgs,#jump.on,#chatList.fx-enter .urow{animation:none!important}
+}
 /* call open/close animation (isolated) */
 @keyframes fsReveal{from{clip-path:circle(0% at 50% 90%);opacity:.6}to{clip-path:circle(150% at 50% 90%);opacity:1}}
 @keyframes fsRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
@@ -2799,8 +2849,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
   function sheet(title,html){var m=document.createElement('div');m.className='skm';
    m.innerHTML='<div class="box" role="dialog" aria-label="'+e(title)+'"><div class="hd"><b>'+e(title)+'</b><button class="x" type="button" aria-label="Закрыть">✕</button></div><div class="body">'+html+'</div></div>';
    document.body.appendChild(m);m.addEventListener('click',function(ev){if(ev.target===m||ev.target.closest('.hd .x'))close(m);});return m;}
-  function close(m){if(m&&m.parentNode)m.remove();}
-  function topLayer(){var l=document.querySelectorAll('.skm,.skw');return l.length?l[l.length-1]:null;}
+  function close(m){if(!m||!m.parentNode||m.classList.contains('fx-out'))return;if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){m.remove();return;}m.classList.add('fx-out');setTimeout(function(){if(m.parentNode)m.remove();},270);}
+  function topLayer(){var l=document.querySelectorAll('.skm:not(.fx-out),.skw:not(.fx-out)');return l.length?l[l.length-1]:null;}
   document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){var t=topLayer();if(t)close(t);}});
   function needLogin(){sheet('SkyToken','<div class="empty">Войди в аккаунт, чтобы пользоваться кошельком и переводить SkyToken.</div>');}
   function msg(m,t,ok){var b=m.querySelector('.skmsg');if(!b){b=document.createElement('div');m.querySelector('.body').appendChild(b);}b.className='skmsg'+(ok?' ok':' bad');b.textContent=t;}
@@ -2884,7 +2934,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
    if(a.t==='out'){title=a.who&&a.who.indexOf('self:')===0?'На кошелёк «'+a.who.slice(5)+'»':'Перевод @'+a.who;sub=txn(a.tx)+tail+' · '+sub+(a.note?' · '+a.note:'');}
    return '<div class="row"><i>'+icon(a.t==='award'||!a.t?a.kind:a.t)+'</i><div>'+e(title)+'<small>'+e(sub)+'</small></div><b class="'+(+a.amount<0?'neg':'')+'">'+(+a.amount<0?'':'+')+amt(a.amount)+'</b></div>';}
   async function openWallet(selId){if(!logged()){needLogin();return;}
-   var old=document.getElementById('skyWallet');if(old)old.remove();
+   var old=document.getElementById('skyWallet');if(old){old.id='';old.remove();}
    var m=document.createElement('div');m.className='skw';m.id='skyWallet';
    m.innerHTML='<div class="skw-top"><button class="x" type="button" aria-label="Назад">‹</button><b>Кошелёк</b><span></span></div><div class="skw-in"><div class="empty">Загружаем…</div></div>';
    document.body.appendChild(m);m.querySelector('.skw-top .x').addEventListener('click',function(){close(m);});
@@ -2970,6 +3020,37 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
   document.addEventListener('visibilitychange',function(){if(!document.hidden)renderOwn(true);});
   addEventListener('storage',syncButtons);
   tick();
+ }catch(err){}
+})();
+</script>
+<script>
+/* motion layer 2 (isolated): при закрытии окна на долю секунды показываем его копию,
+   которая плавно уезжает/тает — основной код сайта не меняется. */
+(function(){
+ try{
+  var RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  var DUR={sheet:280,dlg:220,story:260,lightbox:240,room:300};
+  function ghost(el,ms){
+   if(RM.matches||!el.isConnected)return;
+   try{
+    var g=el.cloneNode(true);
+    g.classList.add('fx-ghost','fx-out');g.setAttribute('aria-hidden','true');try{g.inert=true;}catch(x){}
+    g.querySelectorAll('video,audio').forEach(function(v){v.removeAttribute('autoplay');v.removeAttribute('src');try{v.srcObject=null;}catch(x){}});
+    g.querySelectorAll('input,textarea,button,select').forEach(function(n){n.setAttribute('tabindex','-1');});
+    el.after(g);
+    setTimeout(function(){if(g.parentNode)g.remove();},ms+80);
+   }catch(x){}
+  }
+  Object.keys(DUR).forEach(function(k){
+   var el=document.getElementById(k);if(!el)return;var cl=el.classList,R=DOMTokenList.prototype.remove,T=DOMTokenList.prototype.toggle;
+   cl.remove=function(){if(Array.prototype.indexOf.call(arguments,'on')>=0&&cl.contains('on'))ghost(el,DUR[k]);return R.apply(cl,arguments);};
+   cl.toggle=function(t,f){if(t==='on'&&cl.contains('on')&&f!==true)ghost(el,DUR[k]);return T.apply(cl,arguments);};
+  });
+  /* вкладка «Чаты»: строки появляются по очереди при открытии вкладки */
+  var vc=document.getElementById('v-chats'),list=document.getElementById('chatList'),was=false,tm=0;
+  function chk(){if(!vc||!list)return;var on=vc.classList.contains('on');
+   if(on&&!was&&!RM.matches){list.classList.add('fx-enter');clearTimeout(tm);tm=setTimeout(function(){list.classList.remove('fx-enter');},1100);}was=on;}
+  if(vc){new MutationObserver(chk).observe(vc,{attributes:true,attributeFilter:['class']});chk();}
  }catch(err){}
 })();
 </script>
