@@ -947,6 +947,37 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .nitem p{margin:0;font-size:14px;line-height:1.45;color:var(--m3-on-surface-variant,#bbb)}
 .nitem .nl{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--m3-primary,#8ab4ff)}
 .nempty{padding:40px 20px;text-align:center;color:var(--m3-on-surface-variant,#999)}
+/* call open/close animation (isolated) */
+@keyframes fsReveal{from{clip-path:circle(0% at 50% 90%);opacity:.6}to{clip-path:circle(150% at 50% 90%);opacity:1}}
+@keyframes fsRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+@keyframes fsPop{0%{opacity:0;scale:.55}60%{opacity:1}100%{opacity:1;scale:1}}
+@keyframes fsDrop{from{opacity:0;translate:0 -16px}to{opacity:1;translate:0 0}}
+@keyframes fsZoom{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
+@keyframes fsHide{from{clip-path:circle(150% at 50% 90%);opacity:1}to{clip-path:circle(0% at 50% 90%);opacity:.4}}
+@keyframes fsSink{from{opacity:1;translate:0 0}to{opacity:0;translate:0 40px}}
+@keyframes fsUp{from{opacity:1;translate:0 0}to{opacity:0;translate:0 -140%}}
+#call,#gcall{transition:display .42s allow-discrete}
+#call:not(.on),#gcall:not(.on){animation:fsHide .42s cubic-bezier(.55,0,.75,.35) both;pointer-events:none}
+#call.on,#gcall.on{animation:fsReveal .6s cubic-bezier(.2,.8,.2,1) both}
+#call.on #callMode{animation:fsRise .5s .12s both cubic-bezier(.2,.8,.2,1)}
+#call.on #callAv{animation:fsPop .65s .16s both var(--ease-spx)}
+#call.on #callAv.ring{animation:fsPop .65s .16s both var(--ease-spx),ringPulse 1.6s .8s var(--ease-eff,ease-out) infinite}
+#call.on #callName{animation:fsRise .5s .22s both cubic-bezier(.2,.8,.2,1)}
+#call.on #callStatus,#call.on #callTimer{animation:fsRise .5s .27s both cubic-bezier(.2,.8,.2,1)}
+#call.on #callGrid{animation:fsZoom .5s .18s both cubic-bezier(.2,.8,.2,1)}
+#call.on .cctl .cc,#gcall.on .cctl .cc{animation:fsPop .55s both var(--ease-spx)}
+#call.on .cctl .cc:nth-child(1),#gcall.on .cctl .cc:nth-child(1){animation-delay:.28s}
+#call.on .cctl .cc:nth-child(2),#gcall.on .cctl .cc:nth-child(2){animation-delay:.32s}
+#call.on .cctl .cc:nth-child(3),#gcall.on .cctl .cc:nth-child(3){animation-delay:.36s}
+#call.on .cctl .cc:nth-child(4),#gcall.on .cctl .cc:nth-child(4){animation-delay:.40s}
+#call.on .cctl .cc:nth-child(5),#gcall.on .cctl .cc:nth-child(5){animation-delay:.44s}
+#call.on .cctl .cc:nth-child(6){animation-delay:.48s}
+#call:not(.on) .cctl,#gcall:not(.on) .cctl{animation:fsSink .3s ease-in both}
+#gcall.on .gtop{animation:fsDrop .5s .15s both cubic-bezier(.2,.8,.2,1)}
+#gcall.on #gGrid{animation:fsZoom .55s .2s both cubic-bezier(.2,.8,.2,1)}
+#incoming{transition:display .32s allow-discrete}
+#incoming:not(.on){animation:fsUp .32s cubic-bezier(.55,0,.75,.35) both;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#call,#gcall,#incoming{transition:none}}
 </style>
 </head>
 <body>
