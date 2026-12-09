@@ -2695,7 +2695,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
    var x=h;for(var k=0;k<20;k++){x=Math.imul(x^(x>>>15),2246822519)>>>0;x=(x+k*2654435761)>>>0;out+=A[x%A.length];}
    return 'FSKY '+out.match(/.{4}/g).join(' ');}
   function weekText(w){var n=+w.week||0;if(n>0){var p=parts(n);return '+'+p.i+(p.d!=='00'?','+p.d:'')+' за эту неделю';}return (+w.balance>0)?'Новых наград за неделю пока нет':'Получай SkyToken за достижения';}
-  var SPARKS=[[62,30],[49,68],[27,82],[77,80],[13,76],[56,14]];
+  var SPARKS=[[62,30],[49,68],[70,62],[77,80],[38,58],[56,14]];
   function cardHTML(u,w){var p=parts(w.balance);
    return '<div class="skc" role="button" tabindex="0" aria-label="SkyToken: баланс '+e(p.i+','+p.d)+'">'+
     SPARKS.map(function(s,i){return '<span class="spk" style="left:'+s[0]+'%;top:'+s[1]+'%;animation-delay:'+(i*.55)+'s">'+SPK+'</span>';}).join('')+
