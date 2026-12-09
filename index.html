@@ -948,7 +948,7 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .nitem .nl{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:var(--m3-primary,#8ab4ff)}
 .nempty{padding:40px 20px;text-align:center;color:var(--m3-on-surface-variant,#999)}
 /* SkyToken card & badge (isolated) */
-#skyCard{margin:16px 0 6px;container-type:inline-size}
+#skyCard{margin:12px 0 2px}
 .skc{position:relative;width:100%;aspect-ratio:1.586;border-radius:6.2cqw;overflow:hidden;color:#fff;cursor:pointer;
  background:radial-gradient(60% 75% at 52% 52%,rgba(120,190,255,.55),transparent 70%),
  conic-gradient(from 210deg at 52% 52%,#1556dd,#2b7cff 18%,#1a5fe6 34%,#3a8eff 52%,#1652dc 70%,#2f82ff 86%,#1556dd);
@@ -2912,10 +2912,9 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
    if(!u){own.hidden=true;own.dataset.u='';return;}
    if(!force&&own.dataset.u===u&&Date.now()-(+own.dataset.t||0)<30000)return;
    if(!force&&v&&!v.classList.contains('on')&&own.dataset.u===u)return;
-   ownBusy=true;try{var first=own.dataset.u!==u;var w=await wallet(u,true);w.owner=u;w.is_main=true;own.innerHTML=cardHTML(w);own.hidden=false;own.dataset.u=u;own.dataset.t=Date.now();
-    var c=own.querySelector('.skc');prep(c);tilt(c);if(first)countUp(c);
-    c.addEventListener('click',function(){openWallet();});c.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openWallet();}});
-    c.querySelector('.chip').addEventListener('click',function(ev){ev.stopPropagation();if(w.code)openReceive(w);else openWallet();});}
+   ownBusy=true;try{var w=await wallet(u,true),p=parts(w.balance);
+    own.innerHTML='<button class="skypill" type="button" aria-label="Открыть кошелёк">Баланс: '+star('st')+'<b>'+p.i+'<small>,'+p.d+'</small></b>'+CHEV+'</button>';
+    own.hidden=false;own.dataset.u=u;own.dataset.t=Date.now();own.firstChild.addEventListener('click',function(){openWallet();});}
    catch(x){if(!own.innerHTML)own.hidden=true;}ownBusy=false;}
 
   /* ===== значок и окно у чужого профиля ===== */
