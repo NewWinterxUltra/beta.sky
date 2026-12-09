@@ -1087,6 +1087,60 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 .dst{background:var(--m3-surface-container,#f3edf7);border-radius:16px;padding:12px 14px}
 .dst b{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:700;font-size:14.5px;letter-spacing:.04em}
 .dst .who2{display:block;margin:4px 0 0}
+/* SkyToken shop (isolated) */
+.skw-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 2px}
+.skw-tiles button{border:0;cursor:pointer;text-align:left;border-radius:18px;padding:12px;background:var(--m3-surface-container,#f3edf7);color:inherit;display:flex;flex-direction:column;gap:3px;animation:fsPop .5s .2s both var(--ease-spx,ease-out)}
+.skw-tiles button span{font-size:24px}.skw-tiles button b{font-size:14px}.skw-tiles button small{font-size:11.5px;color:var(--m3-on-surface-variant,#777);line-height:1.25}
+.skw-tiles button:active{transform:scale(.96)}
+.shtabs{margin-bottom:4px}.shtabs button{text-align:center;padding:9px 6px;font-size:13.5px}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.shi{border:1.5px solid var(--m3-outline-variant,#ddd);background:var(--m3-surface,#fff);color:inherit;border-radius:18px;padding:10px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;font:600 13px/1.2 var(--font,system-ui),sans-serif}
+.shi.on{border-color:#2f6be0;background:#eef4ff}.shi small{display:flex;align-items:center;gap:3px;font-family:"Unbounded",var(--font),sans-serif;font-size:11.5px;color:#1f5fe0;font-weight:600}
+.shi small svg.st,.gfi small svg.st,.gwh svg.st{width:13px;height:13px}
+.shi small svg.st path:first-of-type,.gfi small svg.st path:first-of-type,.gwh svg.st path:first-of-type{fill:#5b8def}
+.shpv{height:52px;display:flex;align-items:center;justify-content:center;max-width:100%;overflow:hidden}.shpv .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.shpv b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}.shpv.em{font-size:30px}
+.rxgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0}.rxgrid span{font-size:28px;text-align:center;background:var(--m3-surface-container,#f3edf7);border-radius:14px;padding:8px 0}
+/* рамки аватарки */
+.skf-frame_gold{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #f2b300,0 0 12px 2px rgba(242,179,0,.5)!important}
+.skf-frame_ice{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #8ddcff,0 0 0 6.5px #e3f7ff,0 0 14px rgba(120,210,255,.65)!important}
+.skf-frame_fire{animation:skFire 1.6s ease-in-out infinite}
+@keyframes skFire{0%,100%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #ff5a1f,0 0 10px 2px rgba(255,90,31,.55)}50%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #ffb020,0 0 18px 4px rgba(255,140,0,.7)}}
+.skf-frame_neon{animation:skNeon 3s linear infinite}
+@keyframes skNeon{0%,100%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #ff2fd1,0 0 14px 3px rgba(255,47,209,.6)}33%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #2fd5ff,0 0 14px 3px rgba(47,213,255,.6)}66%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #8cff2f,0 0 14px 3px rgba(140,255,47,.55)}}
+.skf-frame_space{animation:skSpace 4s ease-in-out infinite}
+@keyframes skSpace{0%,100%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #6a3cff,0 0 0 6.5px rgba(47,123,255,.6),0 0 16px 3px rgba(106,60,255,.55)}50%{box-shadow:0 0 0 2px var(--m3-surface,#fff),0 0 0 4.5px #2f7bff,0 0 0 7.5px rgba(180,90,255,.6),0 0 22px 5px rgba(47,123,255,.6)}}
+/* цвет ника */
+.skn-color_blue{color:#2f7bff!important}.skn-color_pink{color:#ff3ea5!important}.skn-color_emerald{color:#0fa874!important}
+.skn-color_gold{color:#d99a00!important;text-shadow:0 0 10px rgba(255,200,0,.35)}
+.skn-color_rainbow{background:linear-gradient(90deg,#ff3e6c,#ffb020,#3ecf6b,#2f7bff,#a64dff,#ff3e6c);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:skRain 4s linear infinite}
+@keyframes skRain{to{background-position:200% 0}}
+.skb{margin-left:4px;font-size:.92em;-webkit-text-fill-color:initial;display:inline-block}
+.skn-color_rainbow .skb{color:initial}
+/* продвижение */
+.skboost{display:inline-flex;align-items:center;gap:4px;margin:0 0 8px;padding:4px 10px;border-radius:999px;background:linear-gradient(135deg,#ffe8c2,#ffd1e8);color:#8a3b00;font:700 12px/1.2 var(--font,system-ui),sans-serif}
+.skrowi{font-size:20px;width:24px;text-align:center}
+/* особые реакции */
+.react-choice.skprem{background:linear-gradient(135deg,#eef4ff,#fbe9ff)}
+.react-choice.sklock{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;opacity:.85}.react-choice.sklock small{font-size:11px;font-weight:700;color:#1f5fe0}
+/* подарки */
+.gfgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gfi{border:1.5px solid var(--m3-outline-variant,#ddd);background:var(--m3-surface,#fff);color:inherit;border-radius:18px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.gfi span{font-size:32px;line-height:1.1;transition:transform .2s}.gfi b{font-size:12px}.gfi small{display:flex;align-items:center;gap:2px;font-family:"Unbounded",var(--font),sans-serif;font-size:11px;color:#1f5fe0;font-weight:600}
+.gfi.on{border-color:#2f6be0;background:#eef4ff}.gfi.on span{transform:scale(1.15) rotate(-6deg)}
+.gfanon{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:12px 4px 0}
+.gfbig,.done .gfbig{font-size:56px!important;line-height:1.1!important}.gfbig.pop{animation:fsPop .7s both var(--ease-spx,ease-out)}
+.gfwall{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:4px}
+.gfc{background:var(--m3-surface-container,#f3edf7);border-radius:18px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.gfc .gfe{font-size:38px;line-height:1.1}.gfc b{font-size:13.5px}.gfc small{font-size:11.5px;color:var(--m3-on-surface-variant,#777)}.gfc i{font-size:12px;color:var(--m3-on-surface,#333)}
+.gfc .chipbtn{margin-top:4px;padding:7px 10px;font-size:12px}
+.gfrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.gfrow span{font-size:26px}
+/* розыгрыши */
+.gwc{background:var(--m3-surface-container,#f3edf7);border-radius:18px;padding:12px 14px;margin-top:10px}
+.gwc.act{background:linear-gradient(135deg,#eef4ff,#f7ecff)}
+.gwh{display:flex;justify-content:space-between;gap:8px;align-items:center}.gwh b{font-size:15px}.gwh span{display:flex;align-items:center;gap:3px;font-family:"Unbounded",var(--font),sans-serif;font-weight:600;color:#1f5fe0;white-space:nowrap}
+.gwc small{display:block;font-size:12px;color:var(--m3-on-surface-variant,#777);margin-top:3px}
+.gwf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px}.gwf em{font-style:normal;color:#0a7d4f;font-weight:600}
 /* motion layer 2 (isolated): анимации закрытия и вкладка «Чаты» */
 .fx-ghost{pointer-events:none!important}
 @keyframes fxFadeOut{to{opacity:0}}
@@ -2926,13 +2980,13 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
     if(b.dataset.a==='ask'){close(m);openReceive(w);}});}
 
   /* ===== экран кошелька ===== */
-  function icon(k){return {like:'❤️',comment:'💬',follower:'👤',first:'✍️',hot5:'🔥',hot10:'🔥',top_day:'🏆',top_week:'👑',in:'💸',out:'↗️'}[k]||'✦';}
+  function icon(k){return {like:'❤️',comment:'💬',follower:'👤',first:'✍️',hot5:'🔥',hot10:'🔥',top_day:'🏆',top_week:'👑',in:'💸',out:'↗️',shop:'🛍',boost:'🚀',gift:'🎁',gift_sold:'🎁',giveaway:'🎉',refund:'↩️'}[k]||'✦';}
   function when(t){var d=new Date(t);return isNaN(d)?'':d.toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});}
   function histRow(a){var title=a.note||'Награда',sub=when(a.created_at);
    var tail=a.code?' · …'+String(a.code).slice(-4):'';
    if(a.t==='in'){title=a.who&&a.who.indexOf('self:')===0?'С кошелька «'+a.who.slice(5)+'»':'Перевод от @'+a.who;sub=txn(a.tx)+tail+' · '+sub+(a.note?' · '+a.note:'');}
    if(a.t==='out'){title=a.who&&a.who.indexOf('self:')===0?'На кошелёк «'+a.who.slice(5)+'»':'Перевод @'+a.who;sub=txn(a.tx)+tail+' · '+sub+(a.note?' · '+a.note:'');}
-   return '<div class="row"><i>'+icon(a.t==='award'||!a.t?a.kind:a.t)+'</i><div>'+e(title)+'<small>'+e(sub)+'</small></div><b class="'+(+a.amount<0?'neg':'')+'">'+(+a.amount<0?'':'+')+amt(a.amount)+'</b></div>';}
+   return '<div class="row"><i>'+icon(a.t==='award'||a.t==='spend'||!a.t?a.kind:a.t)+'</i><div>'+e(title)+'<small>'+e(sub)+'</small></div><b class="'+(+a.amount<0?'neg':'')+'">'+(+a.amount<0?'':'+')+amt(a.amount)+'</b></div>';}
   async function openWallet(selId){if(!logged()){needLogin();return;}
    var old=document.getElementById('skyWallet');if(old){old.id='';old.remove();}
    var m=document.createElement('div');m.className='skw';m.id='skyWallet';
@@ -2949,7 +3003,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
      '<button type="button" data-a="send"><span>↗</span>Перевести</button>'+
      '<button type="button" data-a="qr"><span>'+QRI+'</span>Получить</button>'+
      (ws.length<2?'<button type="button" data-a="new"><span>❖</span>Новый кошелёк</button>':'')+
-    '</div><h4 class="skw-h">История · <span id="skwName"></span></h4><div class="skw-hist"><div class="empty">Загружаем…</div></div>';
+    '</div><div class="skw-tiles"><button type="button" data-t="shop"><span>🛍</span><b>Магазин</b><small>рамки, цвета, значки</small></button><button type="button" data-t="gifts"><span>🎁</span><b>Подарки</b><small>твои и для друзей</small></button><button type="button" data-t="gw"><span>🎉</span><b>Розыгрыши</b><small>разыграй SkyToken</small></button></div><h4 class="skw-h">История · <span id="skwName"></span></h4><div class="skw-hist"><div class="empty">Загружаем…</div></div>';
    var cards=inn.querySelector('.skw-cards');
    inn.querySelectorAll('.skc').forEach(function(c){prep(c);tilt(c);c.querySelector('.chip').addEventListener('click',function(ev){ev.stopPropagation();openReceive(cur());});});
    var slide=cards.children[idx];if(slide)cards.scrollLeft=slide.offsetLeft-cards.offsetLeft;countUp(slide&&slide.querySelector('.skc'));
@@ -2957,6 +3011,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
      if(ws[i].id!==WAL.sel){WAL.sel=ws[i].id;inn.querySelectorAll('.skw-dots i').forEach(function(d,k){d.classList.toggle('on',k===i);});loadHist();}},90);});
    inn.querySelector('.skw-acts').addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;var w=cur();
     if(b.dataset.a==='top')openTopup(w);if(b.dataset.a==='send')openSend({from:w.id});if(b.dataset.a==='qr')openReceive(w);if(b.dataset.a==='new')openNew();});
+   inn.querySelector('.skw-tiles').addEventListener('click',function(ev){var b=ev.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='shop')openShop();if(b.dataset.t==='gifts')openMyGifts();if(b.dataset.t==='gw')openGiveaways();});
    loadHist();}
   function cur(){return WAL.ws.filter(function(w){return w.id===WAL.sel;})[0]||WAL.ws[0];}
   async function loadHist(){var w=cur(),box=WAL.m.querySelector('.skw-hist'),nm=WAL.m.querySelector('#skwName');if(nm)nm.textContent=w.name;
@@ -2967,7 +3022,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
 
   /* ===== своя карточка в профиле ===== */
   var own=document.getElementById('skyCard');
-  function profName(){var n=document.getElementById('pName'),ed=document.getElementById('pEdit');if(!n||!ed||ed.style.display==='none')return '';var u=(n.textContent||'').replace(/^@/,'').trim();return (u&&u!=='anon'&&u!=='guest')?u:'';}
+  function profName(){var n=document.getElementById('pName'),ed=document.getElementById('pEdit');if(!n||!ed||ed.style.display==='none')return '';var mm=(n.textContent||'').trim().match(/^@?([A-Za-z0-9_.\-]+)/),u=mm?mm[1]:'';return (u&&u!=='anon'&&u!=='guest')?u:'';}
   var ownBusy=false;
   async function renderOwn(force){if(!own||ownBusy)return;var u=profName(),v=document.getElementById('v-profile');
    if(!u){own.hidden=true;own.dataset.u='';return;}
@@ -2986,9 +3041,11 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
    var m=sheet('SkyToken · @'+u,'<div class="empty">Загружаем…</div>');
    try{var w=await wallet(u,true),h=await awards(u),p=parts(w.balance);
     m.querySelector('.body').innerHTML='<div class="bigbal">'+star()+'<span class="n">'+p.i+'<small>,'+p.d+'</small></span><span class="u">SkyToken</span></div>'+
+     (logged()?'<button class="skbtn p w" data-a="gift" type="button">🎁 Подарить подарок</button>':'')+'<div class="ogifts"></div>'+
      '<p class="qrtxt">Чтобы перевести SkyToken, попроси у @'+e(u)+' номер кошелька или QR-код.</p>'+
      '<h4>Награды</h4>'+(h.length?h.map(function(a){return histRow({t:'award',kind:a.kind,note:a.note,amount:a.amount,created_at:a.created_at});}).join(''):'<div class="empty">Пока ни одной награды.</div>');
-}
+var gb=m.querySelector('[data-a=gift]');if(gb)gb.addEventListener('click',function(){close(m);openGiftPicker(u);});
+    giftsOf(u).then(function(l){var og=m.querySelector('.ogifts');if(og&&l.length)og.innerHTML='<h4>Подарки · '+l.length+'</h4><div class="gfwall">'+l.slice(0,12).map(function(g){return giftCard(g,false);}).join('')+'</div>';}).catch(function(){});}
    catch(x){m.querySelector('.body').innerHTML='<div class="empty">Не удалось загрузить. Проверь интернет.</div>';}}
 
   /* ===== кнопки «Кошелёк» ===== */
@@ -3014,8 +3071,163 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
    body.addEventListener('click',function(ev){var b=ev.target.closest('[data-a]');if(!b)return;close(m);if(b.dataset.a==='yes')openSend({to:r.code,locked:true});});}
   addEventListener('hashchange',payFromHash);payFromHash();
 
+  /* ===== магазин, подарки, розыгрыши (всё списание — на сервере) ===== */
+  var ITEMS=null,STY={},OWN=null,MYSTY=null,BO=null,BOt=0;
+  async function rest(path,auth){var h={apikey:KEY,Accept:'application/json'};if(auth&&token())h.Authorization='Bearer '+token();var r=await fetch(API+path,{headers:h});return r.ok?r.json():[];}
+  async function items(){if(!ITEMS){var l=await rest('sky_items?select=code,kind,name,price,data&order=sort');if(l&&l.length)ITEMS=l;}return ITEMS||[];}
+  function item(code){return (ITEMS||[]).filter(function(i){return i.code===code;})[0];}
+  async function owned(force){if(!OWN||force)OWN=(await rest('sky_owned?select=item_code&username=eq.'+encodeURIComponent(me()))).map(function(x){return x.item_code;});return OWN;}
+  async function myStyle(force){if(!MYSTY||force){var l=await rest('sky_style?select=username,frame,color,badge&username=eq.'+encodeURIComponent(me()));MYSTY=l[0]||{frame:null,color:null,badge:null};STY[me()]=MYSTY;}return MYSTY;}
+  async function payFrom(){var ws=await myWallets(),w=(WAL&&WAL.ws&&WAL.m&&WAL.m.parentNode)?cur():null;return (w&&ws.filter(function(x){return x.id===w.id;})[0])||ws[0];}
+  function closeSheetMain(){var sc=document.querySelector('#sheet.on:not(.fx-ghost) .scrim');if(sc)sc.click();}
+  /* подтверждение оплаты: fn(walletId) выполняет покупку на сервере */
+  async function pay(title,line,price,fn,done){if(!logged()){needLogin();return;}
+   var m=sheet(title,'<div class="empty">Загружаем кошелёк…</div>'),b=m.querySelector('.body'),w;
+   try{w=await payFrom();}catch(x){b.innerHTML='<div class="empty">'+e(x.message)+'</div>';return;}
+   var enough=+w.balance>=+price;
+   b.innerHTML='<div class="done">'+line+'<b>'+amt(price)+' SkyToken</b><small>с кошелька «'+e(w.name)+'» · на балансе '+amt(w.balance)+'</small></div>'+
+    (enough?'':'<div class="skmsg bad">Не хватает '+amt(price-w.balance)+' SkyToken. Пополни кошелёк: награды за действия или перевод от друга.</div>')+
+    '<div class="btns" style="margin-top:14px"><button class="skbtn" data-a="no" type="button">Отмена</button><button class="skbtn p" data-a="yes" type="button"'+(enough?'':' disabled')+'>Оплатить</button></div>';
+   b.addEventListener('click',async function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='no'){close(m);return;}
+    t.disabled=true;t.textContent='Оплачиваем…';try{var r=await fn(w.id);cache={};if(done)done(r,m);else{close(m);}refreshAll();}catch(x){t.disabled=false;t.textContent='Оплатить';msg(m,x.message);}});}
+
+  /* ---------- магазин ---------- */
+  var KINDS=[['frame','Рамка аватарки'],['color','Цвет ника'],['badge','Значок у ника']];
+  function preview(it){var u=me()||'you';
+   if(it.kind==='frame')return '<div class="shpv"><div class="av a40 skf-'+e(it.code)+'" style="background:linear-gradient(135deg,#8b7cf6,#5b8def)">'+e(u.charAt(0).toUpperCase())+'</div></div>';
+   if(it.kind==='color')return '<div class="shpv"><b class="skn-'+e(it.code)+'">@'+e(u)+'</b></div>';
+   return '<div class="shpv em">'+e((it.data&&it.data.emoji)||'✦')+'</div>';}
+  async function openShop(tab){if(!logged()){needLogin();return;}tab=tab||'look';
+   var m=sheet('Магазин SkyToken','<div class="empty">Загружаем…</div>'),b=m.querySelector('.body');
+   async function draw(){var L=await items(),O=await owned(true),S=await myStyle(true);
+    var h='<div class="seg2 shtabs"><button type="button" data-tab="look" class="'+(tab==='look'?'on':'')+'">Оформление</button><button type="button" data-tab="boost" class="'+(tab==='boost'?'on':'')+'">Продвижение</button><button type="button" data-tab="react" class="'+(tab==='react'?'on':'')+'">Реакции</button></div>';
+    if(tab==='look'){KINDS.forEach(function(k){h+='<h4>'+k[1]+'</h4><div class="shgrid">'+L.filter(function(i){return i.kind===k[0];}).map(function(i){var own=O.indexOf(i.code)>=0,on=S[k[0]]===i.code;
+      return '<button type="button" class="shi'+(on?' on':'')+'" data-code="'+e(i.code)+'" data-kind="'+k[0]+'">'+preview(i)+'<span>'+e(i.name)+'</span><small>'+(on?'Надето ✓':(own?'Надеть':star('st')+amt(i.price)))+'</small></button>';}).join('')+'</div>';});
+     h+='<p class="qrtxt">Купленное видно всем: в Ленте, в чатах и в профиле. Нажми на надетое ещё раз, чтобы снять.</p>';}
+    if(tab==='boost'){var bi=item('boost_24'),posts=await rest('posts?select=id,content,image,created_at,repost_from&author_username=eq.'+encodeURIComponent(me())+'&order=created_at.desc&limit=12'),bo=await rest('sky_boosts?select=post_id,until&username=eq.'+encodeURIComponent(me()));
+     var bmap={};bo.forEach(function(x){bmap[x.post_id]=x.until;});
+     h+='<p class="qrtxt" style="text-align:left">Поднятый пост 24 часа показывается первым в Ленте с пометкой «🚀 Продвигается». Цена — '+amt(bi?bi.price:10)+' SkyToken.</p>';
+     h+=posts.length?posts.map(function(p){var t=(p.content||'').trim()||(p.image?'📷 Фото':'Пост');var u=bmap[p.id];
+      return '<div class="row"><i>'+(u?'🚀':'📝')+'</i><div>'+e(t.length>70?t.slice(0,70)+'…':t)+'<small>'+(u?'Поднят до '+new Date(u).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):new Date(p.created_at).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}))+'</small></div><button class="chipbtn" type="button" data-boost="'+e(p.id)+'">'+(u?'Продлить':'Поднять')+'</button></div>';}).join(''):'<div class="empty">У тебя пока нет постов.</div>';}
+    if(tab==='react'){var ri=item('reactions_pack'),has=O.indexOf('reactions_pack')>=0;
+     h+='<div class="rxgrid">'+((ri&&ri.data&&ri.data.emojis)||[]).map(function(x){return '<span>'+e(x)+'</span>';}).join('')+'</div>'+
+      '<p class="qrtxt">10 особых реакций для сообщений в чатах, группах и каналах. Они появятся в списке реакций под обычными.</p>'+
+      (has?'<div class="skmsg ok">Набор куплен — реакции уже доступны ✓</div>':'<button class="skbtn p w" data-buy="reactions_pack" type="button">Купить за '+amt(ri?ri.price:15)+' SkyToken</button>');}
+    b.innerHTML=h;}
+   b.addEventListener('click',async function(ev){var t=ev.target.closest('button');if(!t)return;
+    if(t.dataset.tab){tab=t.dataset.tab;b.innerHTML='<div class="empty">Загружаем…</div>';draw();return;}
+    var code=t.dataset.code||t.dataset.buy;
+    if(code){var it=item(code),O=OWN||[],S=MYSTY||{};if(!it)return;
+     if(O.indexOf(code)<0){pay('Покупка',preview(it)+'<span>«'+e(it.name)+'»</span>',it.price,function(w){return rpc('sky_buy',{p_wallet:w,p_item:code},true);},function(r,pm){close(pm);restyleMe();draw();});return;}
+     if(t.dataset.kind){t.disabled=true;try{await rpc('sky_equip',{p_kind:t.dataset.kind,p_item:S[t.dataset.kind]===code?null:code},true);restyleMe();await draw();}catch(x){msg(m,x.message);t.disabled=false;}}return;}
+    if(t.dataset.boost){var pid=t.dataset.boost,bi=item('boost_24');pay('Поднять пост','<span style="font-size:40px">🚀</span><span>Поднять пост на 24 часа</span>',bi?bi.price:10,function(w){return rpc('sky_boost',{p_wallet:w,p_post:pid},true);},function(r,pm){close(pm);BO=null;boostFeed();draw();});}});
+   draw().catch(function(x){b.innerHTML='<div class="empty">'+e(x.message||'Ошибка')+'</div>';});}
+
+  /* ---------- оформление на сайте ---------- */
+  function restyleMe(){delete STY[me()];MYSTY=null;document.querySelectorAll('[data-skd]').forEach(function(n){n.removeAttribute('data-skd');});decorate();}
+  var pendSty={};
+  async function loadStyles(list){var need=list.filter(function(u){return u&&!(u in STY)&&!pendSty[u];});if(!need.length)return false;
+   need.forEach(function(u){pendSty[u]=1;});
+   try{var rows=await rest('sky_style?select=username,frame,color,badge&username=in.('+need.map(function(u){return '"'+u.replace(/["\\]/g,'')+'"';}).join(',')+')');
+    need.forEach(function(u){STY[u]=null;});rows.forEach(function(r){STY[r.username]=r;});}catch(x){}
+   need.forEach(function(u){delete pendSty[u];});return true;}
+  function setAv(el,st){if(!el)return;Array.prototype.slice.call(el.classList).forEach(function(c){if(c.indexOf('skf-')===0)el.classList.remove(c);});if(st&&st.frame)el.classList.add('skf-'+st.frame);}
+  function setName(el,st){if(!el)return;Array.prototype.slice.call(el.classList).forEach(function(c){if(c.indexOf('skn-')===0)el.classList.remove(c);});
+   var old=el.querySelector('.skb');if(old)old.remove();if(!st)return;if(st.color)el.classList.add('skn-'+st.color);
+   var it=st.badge&&item(st.badge);if(it&&it.data&&it.data.emoji){var s=document.createElement('span');s.className='skb';s.textContent=it.data.emoji;s.title=it.name;el.appendChild(s);}}
+  function targets(){var out=[];
+   document.querySelectorAll('article.post .ph').forEach(function(ph){var w=ph.querySelector('[data-act=uprofile][data-id]');if(w)out.push([w.dataset.id,ph.querySelector('.av'),ph.querySelector('.who b')]);});
+   document.querySelectorAll('.urow[data-act=dm][data-id]').forEach(function(r){out.push([r.dataset.id,r.querySelector('.av'),r.querySelector('.mid b')]);});
+   document.querySelectorAll('.skypill-slot[data-sky]').forEach(function(sl){var hd=sl.previousElementSibling;if(hd)out.push([sl.dataset.sky,hd.querySelector('.av'),hd.querySelector('b')]);});
+   var pn=profName();if(pn)out.push([pn,document.getElementById('pAv'),document.getElementById('pName')]);
+   var rn=document.getElementById('roomName'),rm=document.getElementById('room');if(rn&&rm&&rm.classList.contains('on')){var mm=(rn.textContent||'').match(/^@([A-Za-z0-9_.\-]+)/);if(mm)out.push([mm[1],document.getElementById('roomAv'),rn]);}
+   return out;}
+  var decBusy=false;
+  async function decorate(){if(decBusy)return;decBusy=true;try{await items();var t=targets();await loadStyles(t.map(function(x){return x[0];}));
+   t.forEach(function(x){var st=STY[x[0]];var key=x[0]+'|'+(st?[st.frame,st.color,st.badge].join(','):'-');
+    [[x[1],setAv],[x[2],setName]].forEach(function(p){var el=p[0];if(!el)return;var has=el.getAttribute('data-skd')===key&&(!st||!st.badge||el.querySelector('.skb'));if(has)return;p[1](el,st);el.setAttribute('data-skd',key);});});}
+   catch(x){}decBusy=false;}
+
+  /* ---------- поднятые посты: первыми в Ленте ---------- */
+  async function boostFeed(){var fl=document.getElementById('feedList');if(!fl)return;
+   if(!BO||Date.now()-BOt>60000){BOt=Date.now();try{BO=(await rest('sky_boosts?select=post_id,until&order=until.desc')).map(function(x){return x.post_id;});}catch(x){BO=BO||[];}}
+   var ids=(BO||[]).filter(function(id){return fl.querySelector('article.post[data-post="'+id+'"]');});
+   ids.slice().reverse().forEach(function(id){var a=fl.querySelector('article.post[data-post="'+id+'"]');if(!a)return;
+    if(!a.querySelector('.skboost'))a.insertAdjacentHTML('afterbegin','<div class="skboost">🚀 Продвигается</div>');});
+   var ok=true;for(var i=0;i<ids.length;i++){var c=fl.children[i];if(!c||c.getAttribute('data-post')!==ids[i]){ok=false;break;}}
+   if(!ok)ids.slice().reverse().forEach(function(id){var a=fl.querySelector('article.post[data-post="'+id+'"]');if(a)fl.insertBefore(a,fl.firstChild);});
+   fl.querySelectorAll('.skboost').forEach(function(tg){var a=tg.closest('article.post');if(a&&ids.indexOf(a.getAttribute('data-post'))<0)tg.remove();});}
+
+  /* ---------- меню своего поста: «Поднять» ---------- */
+  function injectPostMenu(){var sb=document.querySelector('#sheet.on:not(.fx-ghost) #sheetBody');if(!sb||sb.querySelector('.skrow'))return;
+   var del=sb.querySelector('button[data-act=delpost][data-id]');if(!del||!logged())return;var pid=del.dataset.id;
+   var bt=document.createElement('button');bt.type='button';bt.className='row skrow';bt.innerHTML='<span class="skrowi">🚀</span><span style="flex:1">Поднять пост<small>первым в Ленте на 24 часа · 10 SkyToken</small></span>';
+   del.parentNode.insertBefore(bt,del);
+   bt.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();closeSheetMain();var bi=item('boost_24');
+    pay('Поднять пост','<span style="font-size:40px">🚀</span><span>Поднять пост на 24 часа</span>',bi?bi.price:10,function(w){return rpc('sky_boost',{p_wallet:w,p_post:pid},true);},function(r,pm){close(pm);BO=null;boostFeed();});},true);}
+
+  /* ---------- особые реакции в чатах ---------- */
+  async function injectReactions(){var pk=document.querySelector('#sheet.on:not(.fx-ghost) .react-picker');if(!pk||pk.getAttribute('data-sk'))return;pk.setAttribute('data-sk','1');
+   var first=pk.querySelector('.react-choice[data-id]');if(!first||!logged())return;var mid=first.dataset.id;await items();var ri=item('reactions_pack');if(!ri)return;
+   var has=(await owned()).indexOf('reactions_pack')>=0;
+   if(has){(ri.data.emojis||[]).forEach(function(x){var bt=document.createElement('button');bt.className='react-choice skprem';bt.setAttribute('data-act','react');bt.setAttribute('data-id',mid);bt.setAttribute('data-emoji',x);bt.textContent=x;pk.appendChild(bt);});}
+   else{var bt=document.createElement('button');bt.type='button';bt.className='react-choice sklock';bt.innerHTML='🔒<small>+10</small>';bt.title='Особые реакции — в магазине SkyToken';pk.appendChild(bt);
+    bt.addEventListener('click',function(ev){ev.stopPropagation();closeSheetMain();openShop('react');},true);}}
+
+  /* ---------- подарки ---------- */
+  async function openGiftPicker(to){if(!logged()){needLogin();return;}if(to===me())return;
+   var m=sheet('Подарок для @'+to,'<div class="empty">Загружаем…</div>'),b=m.querySelector('.body'),L=(await items()).filter(function(i){return i.kind==='gift';}),sel=null;
+   b.innerHTML='<div class="gfgrid">'+L.map(function(i){return '<button type="button" class="gfi" data-g="'+e(i.code)+'"><span>'+e(i.data.emoji)+'</span><b>'+e(i.name)+'</b><small>'+star('st')+amt(i.price)+'</small></button>';}).join('')+'</div>'+
+    '<div class="lbl">Подпись</div><input class="skin" id="gfMsg" maxlength="120" placeholder="необязательно">'+
+    '<label class="gfanon"><input type="checkbox" id="gfAnon"> Анонимно — имя увидит только получатель</label>'+
+    '<p class="qrtxt">Подарок появится в профиле @'+e(to)+'. Получатель может обменять его на 80% стоимости.</p>'+
+    '<button class="skbtn p w" data-a="send" type="button" disabled>Выбери подарок</button>';
+   var sendB=b.querySelector('[data-a=send]');
+   b.addEventListener('click',function(ev){var g=ev.target.closest('[data-g]');if(g){sel=item(g.dataset.g);b.querySelectorAll('.gfi').forEach(function(x){x.classList.toggle('on',x===g);});sendB.disabled=false;sendB.textContent='Подарить за '+amt(sel.price)+' SkyToken';return;}
+    if(ev.target.closest('[data-a=send]')&&sel){var msgT=b.querySelector('#gfMsg').value.trim(),anon=b.querySelector('#gfAnon').checked,it=sel;close(m);
+     pay('Подарок','<span class="gfbig">'+e(it.data.emoji)+'</span><span>«'+e(it.name)+'» для @'+e(to)+'</span>',it.price,function(w){return rpc('sky_send_gift',{p_wallet:w,p_to:to,p_item:it.code,p_message:msgT||null,p_anonymous:anon},true);},
+      function(r,pm){pm.querySelector('.body').innerHTML='<div class="done"><span class="gfbig pop">'+e(it.data.emoji)+'</span><b>Подарок отправлен!</b><span>@'+e(to)+' увидит его в профиле</span></div><button class="skbtn p w" data-a="ok" type="button">Готово</button>';
+       pm.querySelector('[data-a=ok]').addEventListener('click',function(){close(pm);});});}});}
+  function giftCard(g,mine){var from=g.anonymous&&!g.from?'Анонимно':(g.from?'от @'+g.from+(g.anonymous?' · анонимно':''):'');
+   return '<div class="gfc"><span class="gfe">'+e(g.emoji)+'</span><b>'+e(g.name)+'</b><small>'+e(from)+'</small>'+(g.message?'<i>«'+e(g.message)+'»</i>':'')+
+    (mine&&g.sell?'<button class="chipbtn" type="button" data-sell="'+e(g.id)+'">Обменять на '+amt(g.sell)+'</button>':'')+'</div>';}
+  async function giftsOf(u){return await rpc('sky_user_gifts',{p_username:u},logged());}
+  async function openMyGifts(){if(!logged()){needLogin();return;}var m=sheet('Мои подарки','<div class="empty">Загружаем…</div>'),b=m.querySelector('.body');
+   async function draw(){var l=await giftsOf(me());b.innerHTML=(l.length?'<div class="gfwall">'+l.map(function(g){return giftCard(g,true);}).join('')+'</div>':'<div class="empty">Подарков пока нет. Друзья могут подарить их из твоего профиля.</div>')+
+     '<h4>Подарить другу</h4><div class="amtrow"><input class="skin" id="gfTo" placeholder="@ник друга" autocomplete="off" autocapitalize="off"><button class="chipbtn" type="button" data-a="pick">Выбрать подарок</button></div>';}
+   b.addEventListener('click',async function(ev){var s=ev.target.closest('[data-sell]');if(s){s.disabled=true;try{var r=await rpc('sky_sell_gift',{p_gift:+s.dataset.sell},true);msg(m,'Обменяно: +'+amt(r.amount)+' SkyToken на основной кошелёк',true);cache={};refreshAll();await draw();}catch(x){s.disabled=false;msg(m,x.message);}return;}
+    if(ev.target.closest('[data-a=pick]')){var u=(b.querySelector('#gfTo').value||'').trim().replace(/^@/,'');if(!u){msg(m,'Напиши ник друга');return;}if(u===me()){msg(m,'Себе подарить нельзя');return;}close(m);openGiftPicker(u);}});
+   draw().catch(function(x){b.innerHTML='<div class="empty">'+e(x.message)+'</div>';});}
+
+  /* ---------- розыгрыши ---------- */
+  function left(t){var s=(new Date(t)-Date.now())/1000;if(s<=0)return 'подводим итоги…';if(s<3600)return 'осталось '+Math.ceil(s/60)+' мин';if(s<86400)return 'осталось '+Math.floor(s/3600)+' ч '+Math.floor(s%3600/60)+' мин';return 'осталось '+Math.floor(s/86400)+' дн';}
+  async function openGiveaways(){var m=sheet('Розыгрыши SkyToken','<div class="empty">Загружаем…</div>'),b=m.querySelector('.body');
+   async function draw(){var l=await rpc('sky_giveaways_list',{},logged());var me0=me();
+    b.innerHTML=(logged()?'<button class="skbtn p w" style="margin-top:0" data-a="new" type="button">🎉 Устроить розыгрыш</button>':'')+
+     (l.length?l.map(function(g){var r=g.result||{},ws=r.winners||[];
+      return '<div class="gwc'+(g.active?' act':'')+'"><div class="gwh"><b>'+e(g.title)+'</b><span>'+amt(g.prize)+' '+star('st')+'</span></div>'+
+       '<small>от @'+e(g.creator)+' · победителей: '+g.winners+' · участников: '+g.entries+'</small>'+
+       (g.active?'<div class="gwf"><span>⏳ '+e(left(g.ends_at))+'</span>'+(g.creator===me0?'<em>твой розыгрыш</em>':(g.joined?'<em>ты участвуешь ✓</em>':(logged()?'<button class="chipbtn" type="button" data-join="'+g.id+'">Участвовать</button>':'')))+'</div>'
+        :'<div class="gwf"><span>🏁 '+(ws.length?'Победители: '+ws.map(function(w){return '@'+e(w);}).join(', ')+' · по '+amt(r.share):'Участников не было — фонд вернулся')+'</span></div>')+'</div>';}).join(''):'<div class="empty">Пока нет розыгрышей. Устрой первый!</div>');}
+   b.addEventListener('click',async function(ev){var j=ev.target.closest('[data-join]');if(j){j.disabled=true;try{await rpc('sky_giveaway_join',{p_id:+j.dataset.join},true);await draw();}catch(x){j.disabled=false;msg(m,x.message);}return;}
+    if(ev.target.closest('[data-a=new]')){close(m);openGwNew();}});
+   draw().catch(function(x){b.innerHTML='<div class="empty">'+e(x.message)+'</div>';});}
+  function openGwNew(){if(!logged()){needLogin();return;}var hrs=24;
+   var m=sheet('Новый розыгрыш','<div class="lbl">Название</div><input class="skin" id="gwT" maxlength="80" placeholder="Например: «Разыгрываю 10 SkyToken»">'+
+    '<div class="lbl">Призовой фонд</div><input class="skin big" id="gwP" inputmode="decimal" placeholder="0,00">'+
+    '<div class="lbl">Победителей</div><div class="seg2" id="gwW">'+[1,2,3,5,10].map(function(n){return '<button type="button" data-w="'+n+'" class="'+(n===1?'on':'')+'">'+n+'</button>';}).join('')+'</div>'+
+    '<div class="lbl">Длительность</div><div class="seg2" id="gwH">'+[[1,'1 ч'],[6,'6 ч'],[24,'1 день'],[72,'3 дня'],[168,'7 дней']].map(function(x){return '<button type="button" data-h="'+x[0]+'" class="'+(x[0]===24?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    '<p class="qrtxt">Фонд спишется сразу. Когда время выйдет, сервер случайно выберет победителей и разделит приз поровну. Если никто не участвовал — фонд вернётся.</p>'+
+    '<button class="skbtn p w" data-a="go" type="button">Дальше</button>'),b=m.querySelector('.body'),wn=1;
+   b.addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;
+    if(t.dataset.w){wn=+t.dataset.w;b.querySelectorAll('#gwW button').forEach(function(x){x.classList.toggle('on',x===t);});return;}
+    if(t.dataset.h){hrs=+t.dataset.h;b.querySelectorAll('#gwH button').forEach(function(x){x.classList.toggle('on',x===t);});return;}
+    if(t.dataset.a==='go'){var title=b.querySelector('#gwT').value.trim(),pr=parseFloat(String(b.querySelector('#gwP').value).replace(/\s/g,'').replace(',','.'));
+     if(!title){msg(m,'Придумай название');return;}if(!(pr>=1)){msg(m,'Призовой фонд — минимум 1 SkyToken');return;}pr=Math.round(pr*100)/100;close(m);
+     pay('Розыгрыш','<span style="font-size:40px">🎉</span><span>«'+e(title)+'» · победителей: '+wn+'</span>',pr,function(w){return rpc('sky_giveaway_create',{p_wallet:w,p_title:title,p_prize:pr,p_winners:wn,p_hours:hrs},true);},function(r,pm){close(pm);openGiveaways();});}});}
+
   /* ===== следим за профилями ===== */
-  var pend=false;function tick(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;fillPills();renderOwn(false);syncButtons();pendingPay();});}
+  var pend=false;function tick(){if(pend)return;pend=true;requestAnimationFrame(function(){pend=false;fillPills();renderOwn(false);syncButtons();pendingPay();decorate();boostFeed();injectPostMenu();injectReactions();});}
   new MutationObserver(tick).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)renderOwn(true);});
   addEventListener('storage',syncButtons);
