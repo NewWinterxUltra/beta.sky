@@ -1191,6 +1191,93 @@ select.fld option{background:var(--m3-surface-container-high);color:var(--m3-on-
 @media (prefers-reduced-motion:reduce){
  #story.on,#room.on,#room.on #msgs,#jump.on,#chatList.fx-enter .urow{animation:none!important}
 }
+/* Wallet · Material 3 Expressive (isolated) */
+.skw{--sk-p:var(--m3-primary,#5430ff);--sk-op:var(--m3-on-primary,#fff);--sk-pc:var(--m3-primary-container,#e4dfff);--sk-opc:var(--m3-on-primary-container,#3c00de);
+ --sk-sc:var(--m3-secondary-container,#ede0ff);--sk-osc:var(--m3-on-secondary-container,#21182b);--sk-tc:var(--m3-tertiary-container,#ffd8e4);--sk-otc:var(--m3-on-tertiary-container,#31111d);
+ --sk-c:var(--m3-surface-container,#f3edf7);--sk-ch:var(--m3-surface-container-high,#ece6f0);--sk-chh:var(--m3-surface-container-highest,#e6e0e9);
+ --sk-spring:var(--ease-spx,cubic-bezier(.3,1.7,.5,1));--sk-sp:var(--ease-sp,cubic-bezier(.34,1.45,.64,1));--sk-eff:var(--ease-eff,cubic-bezier(.2,0,0,1));
+ background:var(--m3-surface,#fdf7ff);animation:skwM3In .55s var(--sk-eff) both}
+@keyframes skwM3In{from{opacity:0;clip-path:inset(12% 8% 30% 8% round 48px);translate:0 40px}to{opacity:1;clip-path:inset(0 0 0 0 round 0)}}
+/* верхняя панель */
+.skw-top{padding-top:calc(12px + var(--sat,0px))}
+.skw-top b{font-size:22px;letter-spacing:-.3px;animation:skM3Rise .5s .08s var(--sk-sp) both}
+.skw-top .x{width:48px;height:48px;border-radius:24px;background:var(--sk-ch);transition:border-radius .35s var(--sk-spring),transform .35s var(--sk-spring),background-color .2s}
+.skw-top .x:hover{border-radius:14px}.skw-top .x:active{border-radius:12px;transform:scale(.9)}
+/* карточка */
+.skw-cards{padding:8px 2px 16px}
+.skw-slide{animation:skM3Card .7s .06s var(--sk-spring) both}
+.skw-slide:nth-child(2){animation-delay:.12s}.skw-slide:nth-child(3){animation-delay:.18s}
+@keyframes skM3Card{from{opacity:0;transform:translateY(36px) scale(.86) rotate(-2.5deg)}}
+.skw-slide>*{transition:transform .45s var(--sk-spring),border-radius .45s var(--sk-spring)}
+.skw-slide:active>*{transform:scale(.97);border-radius:40px}
+.skw-dots i{height:8px;width:8px;transition:width .45s var(--sk-spring),background-color .25s}
+.skw-dots i.on{width:28px;border-radius:4px;background:var(--sk-p)}
+/* кнопки действий — группа кнопок M3 Expressive */
+.skw-acts{gap:10px;margin:12px 0 6px}
+.skw-acts button{gap:8px;font:600 13px/1.2 var(--font,system-ui),sans-serif;color:var(--m3-on-surface,#1d1b20);animation:skM3Pop .6s var(--sk-spring) both}
+.skw-acts button:nth-child(1){animation-delay:.16s}.skw-acts button:nth-child(2){animation-delay:.22s}.skw-acts button:nth-child(3){animation-delay:.28s}.skw-acts button:nth-child(4){animation-delay:.34s}
+@keyframes skM3Pop{from{opacity:0;transform:translateY(22px) scale(.6)}}
+.skw-acts span{width:100%;max-width:84px;height:64px;border-radius:32px;background:var(--sk-sc);color:var(--sk-osc);box-shadow:none;
+ transition:border-radius .4s var(--sk-spring),transform .4s var(--sk-spring),background-color .25s var(--sk-eff)}
+.skw-acts button:first-child span{background:var(--sk-p);color:var(--sk-op);box-shadow:0 4px 14px color-mix(in srgb,var(--sk-p) 35%,transparent)}
+.skw-acts button:hover span{border-radius:20px}
+.skw-acts button:active span{border-radius:14px;transform:scale(.9)}
+.skw-acts span svg{width:26px;height:26px}
+/* плитки Магазин / Подарки / Розыгрыши */
+.skw-tiles{gap:10px;margin:16px 0 4px}
+.skw-tiles button{border-radius:28px;padding:16px 14px;gap:4px;animation:skM3Pop .65s var(--sk-spring) both;
+ transition:border-radius .45s var(--sk-spring),transform .45s var(--sk-spring),background-color .25s}
+.skw-tiles button:nth-child(1){background:var(--sk-pc);color:var(--sk-opc);animation-delay:.3s;border-radius:28px 28px 28px 12px}
+.skw-tiles button:nth-child(2){background:var(--sk-tc);color:var(--sk-otc);animation-delay:.36s}
+.skw-tiles button:nth-child(3){background:var(--sk-sc);color:var(--sk-osc);animation-delay:.42s;border-radius:28px 28px 12px 28px}
+.skw-tiles button span{font-size:30px;display:inline-block;transition:transform .5s var(--sk-spring)}
+.skw-tiles button b{font-size:15px}.skw-tiles button small{color:inherit;opacity:.75}
+.skw-tiles button:hover{border-radius:18px}.skw-tiles button:hover span{transform:rotate(-10deg) scale(1.15)}
+.skw-tiles button:active{transform:scale(.94);border-radius:14px}
+/* история — тональные карточки со ступенчатым появлением */
+.skw-h{margin:24px 4px 10px;font:700 15px/1.2 var(--font,system-ui),sans-serif;letter-spacing:0;text-transform:none;color:var(--m3-on-surface,#1d1b20)}
+.skw .row{background:var(--sk-c);border:0;border-radius:8px;padding:13px 14px;margin-bottom:3px;animation:skM3Row .5s var(--sk-sp) both}
+.skw .row:first-of-type{border-radius:24px 24px 8px 8px}.skw .row:last-child{border-radius:8px 8px 24px 24px;margin-bottom:0}.skw .row:only-child{border-radius:24px}
+.skw .row i{width:40px;height:40px;border-radius:20px;background:var(--sk-ch);display:flex;align-items:center;justify-content:center;font-size:19px}
+.skw .row b{color:var(--sk-p)}.skw .row b.neg{color:var(--m3-error,#ba1a1a)}
+.skw .row:nth-child(1){animation-delay:.05s}.skw .row:nth-child(2){animation-delay:.09s}.skw .row:nth-child(3){animation-delay:.13s}.skw .row:nth-child(4){animation-delay:.17s}.skw .row:nth-child(5){animation-delay:.21s}.skw .row:nth-child(6){animation-delay:.25s}.skw .row:nth-child(n+7){animation-delay:.29s}
+@keyframes skM3Row{from{opacity:0;transform:translateX(-18px)}}
+@keyframes skM3Rise{from{opacity:0;transform:translateY(10px)}}
+.skw .empty{background:var(--sk-c);border-radius:24px;padding:20px;text-align:center}
+/* шторки кошелька (перевод, QR, магазин, подарки…) */
+.skm .box{border-radius:32px 32px 0 0;background:var(--m3-surface-container-low,var(--m3-surface,#fff));animation:skM3Sheet .55s var(--sk-spring,cubic-bezier(.3,1.7,.5,1)) both}
+@media(min-width:700px){.skm .box{border-radius:32px}}
+@keyframes skM3Sheet{from{transform:translateY(70%) scale(.96);border-radius:64px 64px 0 0}}
+.skm .box>*{animation:skM3Rise .45s .12s var(--ease-sp,ease-out) both}
+.skm .x{width:44px;height:44px;border-radius:22px;transition:border-radius .35s var(--ease-spx,ease-out),transform .35s var(--ease-spx,ease-out)}
+.skm .x:active{border-radius:12px;transform:scale(.9)}
+.skm h4{font:700 15px/1.2 var(--font,system-ui),sans-serif;letter-spacing:0;text-transform:none;color:var(--m3-on-surface,#1d1b20);margin:20px 4px 10px}
+.skm .skbtn{border-radius:28px;min-height:52px;transition:border-radius .4s var(--ease-spx,ease-out),transform .4s var(--ease-spx,ease-out)}
+.skm .skbtn:active:not(:disabled){border-radius:14px;transform:scale(.95)}
+.skm .skbtn.p{background:var(--m3-primary,#5430ff);color:var(--m3-on-primary,#fff)}
+.skm .chipbtn{border-radius:20px;transition:border-radius .35s var(--ease-spx,ease-out)}.skm .chipbtn:active{border-radius:10px}
+/* магазин: вкладки, плитки товаров */
+.shtabs{background:var(--m3-surface-container-high,#ece6f0);border-radius:999px;padding:4px;gap:4px;display:flex;border:0}
+.shtabs button{flex:1;border:0;border-radius:999px;background:transparent;font-weight:600;transition:background-color .3s var(--ease-eff,ease),color .3s,transform .35s var(--ease-spx,ease-out)}
+.shtabs button.on{background:var(--m3-primary,#5430ff);color:var(--m3-on-primary,#fff);animation:skM3Pill .5s var(--ease-spx,ease-out)}
+@keyframes skM3Pill{from{transform:scaleX(.7)}}
+.shi,.gfi{border:0;background:var(--m3-surface-container,#f3edf7);border-radius:24px;transition:border-radius .4s var(--ease-spx,ease-out),transform .4s var(--ease-spx,ease-out),background-color .25s;animation:skM3Pop .5s var(--ease-spx,ease-out) both}
+.shi:nth-child(2),.gfi:nth-child(2){animation-delay:.04s}.shi:nth-child(3),.gfi:nth-child(3){animation-delay:.08s}.shi:nth-child(4),.gfi:nth-child(4){animation-delay:.12s}.shi:nth-child(n+5),.gfi:nth-child(n+5){animation-delay:.16s}
+.shi:hover,.gfi:hover{border-radius:16px}.shi:active,.gfi:active{transform:scale(.93);border-radius:12px}
+.shi.on,.gfi.on{background:var(--m3-primary-container,#e4dfff);color:var(--m3-on-primary-container,#3c00de);border-radius:16px;box-shadow:inset 0 0 0 2px var(--m3-primary,#5430ff)}
+.shi small,.gfi small{color:var(--m3-primary,#5430ff)}
+.gfc,.gwc{border-radius:24px;animation:skM3Pop .55s var(--ease-spx,ease-out) both}
+.gwc.act{background:var(--m3-primary-container,#e4dfff);color:var(--m3-on-primary-container,#3c00de)}
+.gfc .gfe{display:inline-block;animation:skM3Wiggle 2.8s 1s ease-in-out infinite}
+@keyframes skM3Wiggle{0%,86%,100%{transform:none}90%{transform:rotate(-12deg) scale(1.1)}95%{transform:rotate(10deg) scale(1.1)}}
+.rxgrid span{border-radius:20px;animation:skM3Pop .5s var(--ease-spx,ease-out) both}
+.rxgrid span:nth-child(odd){border-radius:28px 12px 28px 12px}
+.skmsg{border-radius:16px;animation:skM3Rise .35s var(--ease-sp,ease-out) both}
+@media (prefers-reduced-motion:reduce){.skw,.skw *,.skm .box,.skm .box *{animation:none!important;transition:none!important}}
+.skw.skw.fx-out{animation:skwM3Out .32s cubic-bezier(.3,0,.8,.15) forwards}
+@keyframes skwM3Out{to{opacity:0;clip-path:inset(10% 8% 26% 8% round 48px);translate:0 36px}}
+.skm.skm.fx-out .box{animation:skM3SheetOut .26s cubic-bezier(.3,0,.8,.15) forwards}
+@keyframes skM3SheetOut{to{transform:translateY(60%) scale(.96);border-radius:64px 64px 0 0;opacity:.4}}
 /* call open/close animation (isolated) */
 @keyframes fsReveal{from{clip-path:circle(0% at 50% 90%);opacity:.6}to{clip-path:circle(150% at 50% 90%);opacity:1}}
 @keyframes fsRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
