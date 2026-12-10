@@ -3090,7 +3090,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
      '<button type="button" data-a="send"><span>↗</span>Перевести</button>'+
      '<button type="button" data-a="qr"><span>'+QRI+'</span>Получить</button>'+
      (ws.length<2?'<button type="button" data-a="new"><span>❖</span>Новый кошелёк</button>':'')+
-    '</div><div class="skw-tiles"><button type="button" data-t="shop"><span>🛍</span><b>Магазин</b><small>рамки, цвета, значки</small></button><button type="button" data-t="gifts"><span>🎁</span><b>Подарки</b><small>твои и для друзей</small></button><button type="button" data-t="gw"><span>🎉</span><b>Розыгрыши</b><small>разыграй SkyToken</small></button></div><h4 class="skw-h">История · <span id="skwName"></span></h4><div class="skw-hist"><div class="empty">Загружаем…</div></div>';
+    '</div><div class="skw-tiles"><button type="button" data-t="shop"><span>🛍</span><b>Магазин</b><small>рамки, цвета, значки</small></button><button type="button" data-t="gifts"><span>🎁</span><b>Подарки</b><small>купить и подарить</small></button><button type="button" data-t="gw"><span>🎉</span><b>Розыгрыши</b><small>разыграй SkyToken</small></button></div><h4 class="skw-h">История · <span id="skwName"></span></h4><div class="skw-hist"><div class="empty">Загружаем…</div></div>';
    var cards=inn.querySelector('.skw-cards');
    inn.querySelectorAll('.skc').forEach(function(c){prep(c);tilt(c);c.querySelector('.chip').addEventListener('click',function(ev){ev.stopPropagation();openReceive(cur());});});
    var slide=cards.children[idx];if(slide)cards.scrollLeft=slide.offsetLeft-cards.offsetLeft;countUp(slide&&slide.querySelector('.skc'));
@@ -3175,8 +3175,8 @@ var gb=m.querySelector('[data-a=gift]');if(gb)gb.addEventListener('click',functi
    b.innerHTML='<div class="done">'+line+'<b>'+amt(price)+' SkyToken</b><small>с кошелька «'+e(w.name)+'» · на балансе '+amt(w.balance)+'</small></div>'+
     (enough?'':'<div class="skmsg bad">Не хватает '+amt(price-w.balance)+' SkyToken. Пополни кошелёк: награды за действия или перевод от друга.</div>')+
     '<div class="btns" style="margin-top:14px"><button class="skbtn" data-a="no" type="button">Отмена</button><button class="skbtn p" data-a="yes" type="button"'+(enough?'':' disabled')+'>Оплатить</button></div>';
-   b.addEventListener('click',async function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='no'){close(m);return;}
-    t.disabled=true;t.textContent='Оплачиваем…';try{var r=await fn(w.id);cache={};if(done)done(r,m);else{close(m);}refreshAll();}catch(x){t.disabled=false;t.textContent='Оплатить';msg(m,x.message);}});}
+   b.addEventListener('click',async function(ev){var t=ev.target.closest('[data-a]');if(!t)return;if(t.dataset.a==='no'){close(m);return;}if(t.dataset.a!=='yes'||m.getAttribute('data-paid'))return;
+    m.setAttribute('data-paid','1');t.disabled=true;t.textContent='Оплачиваем…';try{var r=await fn(w.id);cache={};if(done)done(r,m);else{close(m);}refreshAll();}catch(x){m.removeAttribute('data-paid');t.disabled=false;t.textContent='Оплатить';msg(m,x.message);}});}
 
   /* ---------- магазин ---------- */
   var KINDS=[['frame','Рамка аватарки'],['color','Цвет ника'],['badge','Значок у ника']];
@@ -3262,28 +3262,59 @@ var gb=m.querySelector('[data-a=gift]');if(gb)gb.addEventListener('click',functi
     bt.addEventListener('click',function(ev){ev.stopPropagation();closeSheetMain();openShop('react');},true);}}
 
   /* ---------- подарки ---------- */
-  async function openGiftPicker(to){if(!logged()){needLogin();return;}if(to===me())return;
-   var m=sheet('Подарок для @'+to,'<div class="empty">Загружаем…</div>'),b=m.querySelector('.body'),L=(await items()).filter(function(i){return i.kind==='gift';}),sel=null;
-   b.innerHTML='<div class="gfgrid">'+L.map(function(i){return '<button type="button" class="gfi" data-g="'+e(i.code)+'"><span>'+e(i.data.emoji)+'</span><b>'+e(i.name)+'</b><small>'+star('st')+amt(i.price)+'</small></button>';}).join('')+'</div>'+
+  /* подарки: сначала покупаешь в кошельке, потом даришь из «Моих подарков» */
+  async function stock(){return await rpc('sky_my_gift_stock',{},true);}
+  function groupStock(l){var g={},o=[];l.forEach(function(s){if(!g[s.item]){g[s.item]={item:s.item,name:s.name,emoji:s.emoji,price:s.price,ids:[]};o.push(g[s.item]);}g[s.item].ids.push(s.id);});return o;}
+  /* окно «подарить»: from — id купленного подарка (или null — выбрать), to — ник (или пусто) */
+  async function openGive(opt){opt=opt||{};if(!logged()){needLogin();return;}
+   var m=sheet(opt.to?'Подарок для @'+opt.to:'Подарить подарок','<div class="empty">Загружаем…</div>'),b=m.querySelector('.body'),L,sel=null;
+   try{L=groupStock(await stock());}catch(x){b.innerHTML='<div class="empty">'+e(x.message)+'</div>';return;}
+   if(!L.length){b.innerHTML='<div class="done"><span class="gfbig">🎁</span><b>У тебя пока нет подарков</b><span>Сначала купи подарок в кошельке — потом его можно будет подарить</span></div><button class="skbtn p w" data-a="shop" type="button">Купить подарок</button>';
+    b.querySelector('[data-a=shop]').addEventListener('click',function(){close(m);openMyGifts('buy');});return;}
+   b.innerHTML='<div class="lbl">Какой подарок</div><div class="gfgrid">'+L.map(function(g){return '<button type="button" class="gfi" data-st="'+g.ids[0]+'"><span>'+e(g.emoji)+'</span><b>'+e(g.name)+'</b><small>×'+g.ids.length+'</small></button>';}).join('')+'</div>'+
+    (opt.to?'':'<div class="lbl">Кому</div><input class="skin" id="gvTo" placeholder="@ник друга" autocomplete="off" autocapitalize="off">')+
     '<div class="lbl">Подпись</div><input class="skin" id="gfMsg" maxlength="120" placeholder="необязательно">'+
     '<label class="gfanon"><input type="checkbox" id="gfAnon"> Анонимно — имя увидит только получатель</label>'+
-    '<p class="qrtxt">Подарок появится в профиле @'+e(to)+'. Получатель может обменять его на 80% стоимости.</p>'+
-    '<button class="skbtn p w" data-a="send" type="button" disabled>Выбери подарок</button>';
-   var sendB=b.querySelector('[data-a=send]');
-   b.addEventListener('click',function(ev){var g=ev.target.closest('[data-g]');if(g){sel=item(g.dataset.g);b.querySelectorAll('.gfi').forEach(function(x){x.classList.toggle('on',x===g);});sendB.disabled=false;sendB.textContent='Подарить за '+amt(sel.price)+' SkyToken';return;}
-    if(ev.target.closest('[data-a=send]')&&sel){var msgT=b.querySelector('#gfMsg').value.trim(),anon=b.querySelector('#gfAnon').checked,it=sel;close(m);
-     pay('Подарок','<span class="gfbig">'+e(it.data.emoji)+'</span><span>«'+e(it.name)+'» для @'+e(to)+'</span>',it.price,function(w){return rpc('sky_send_gift',{p_wallet:w,p_to:to,p_item:it.code,p_message:msgT||null,p_anonymous:anon},true);},
-      function(r,pm){pm.querySelector('.body').innerHTML='<div class="done"><span class="gfbig pop">'+e(it.data.emoji)+'</span><b>Подарок отправлен!</b><span>@'+e(to)+' увидит его в профиле</span></div><button class="skbtn p w" data-a="ok" type="button">Готово</button>';
-       pm.querySelector('[data-a=ok]').addEventListener('click',function(){close(pm);});});}});}
+    '<p class="qrtxt">Подарок появится в профиле получателя. Он сможет обменять его на 80% стоимости.</p>'+
+    '<button class="skbtn p w" data-a="give" type="button" disabled>Выбери подарок</button>';
+   var gb=b.querySelector('[data-a=give]');
+   function pick(id){sel=null;L.forEach(function(g){if(g.ids.indexOf(+id)>=0)sel=g;});b.querySelectorAll('.gfi').forEach(function(x){x.classList.toggle('on',sel&&+x.dataset.st===sel.ids[0]);});if(sel){gb.disabled=false;gb.textContent='Подарить «'+sel.name+'»';}}
+   if(opt.from)pick(opt.from);else if(L.length===1)pick(L[0].ids[0]);
+   b.addEventListener('click',async function(ev){var t=ev.target.closest('[data-st]');if(t){pick(t.dataset.st);return;}
+    if(!ev.target.closest('[data-a=give]')||!sel)return;
+    var to=opt.to||(b.querySelector('#gvTo').value||'').trim().replace(/^@/,'');if(!to){msg(m,'Напиши ник друга');return;}if(to===me()){msg(m,'Себе подарить нельзя');return;}
+    gb.disabled=true;gb.textContent='Дарим…';var g=sel;
+    try{var r=await rpc('sky_give_gift',{p_stock:g.ids[0],p_to:to,p_message:(b.querySelector('#gfMsg').value||'').trim()||null,p_anonymous:b.querySelector('#gfAnon').checked},true);
+     b.innerHTML='<div class="done"><span class="gfbig pop">'+e(g.emoji)+'</span><b>Подарок отправлен!</b><span>@'+e(r.to||to)+' увидит его в профиле</span></div><button class="skbtn p w" data-a="ok" type="button">Готово</button>';
+     b.querySelector('[data-a=ok]').addEventListener('click',function(){close(m);if(opt.done)opt.done();});}
+    catch(x){gb.disabled=false;gb.textContent='Подарить «'+g.name+'»';msg(m,x.message);}});}
+  function openGiftPicker(to){if(to===me())return;openGive({to:to});}
   function giftCard(g,mine){var from=g.anonymous&&!g.from?'Анонимно':(g.from?'от @'+g.from+(g.anonymous?' · анонимно':''):'');
    return '<div class="gfc"><span class="gfe">'+e(g.emoji)+'</span><b>'+e(g.name)+'</b><small>'+e(from)+'</small>'+(g.message?'<i>«'+e(g.message)+'»</i>':'')+
     (mine&&g.sell?'<button class="chipbtn" type="button" data-sell="'+e(g.id)+'">Обменять на '+amt(g.sell)+'</button>':'')+'</div>';}
   async function giftsOf(u){return await rpc('sky_user_gifts',{p_username:u},logged());}
-  async function openMyGifts(){if(!logged()){needLogin();return;}var m=sheet('Мои подарки','<div class="empty">Загружаем…</div>'),b=m.querySelector('.body');
-   async function draw(){var l=await giftsOf(me());b.innerHTML=(l.length?'<div class="gfwall">'+l.map(function(g){return giftCard(g,true);}).join('')+'</div>':'<div class="empty">Подарков пока нет. Друзья могут подарить их из твоего профиля.</div>')+
-     '<h4>Подарить другу</h4><div class="amtrow"><input class="skin" id="gfTo" placeholder="@ник друга" autocomplete="off" autocapitalize="off"><button class="chipbtn" type="button" data-a="pick">Выбрать подарок</button></div>';}
-   b.addEventListener('click',async function(ev){var s=ev.target.closest('[data-sell]');if(s){s.disabled=true;try{var r=await rpc('sky_sell_gift',{p_gift:+s.dataset.sell},true);msg(m,'Обменяно: +'+amt(r.amount)+' SkyToken на основной кошелёк',true);cache={};refreshAll();await draw();}catch(x){s.disabled=false;msg(m,x.message);}return;}
-    if(ev.target.closest('[data-a=pick]')){var u=(b.querySelector('#gfTo').value||'').trim().replace(/^@/,'');if(!u){msg(m,'Напиши ник друга');return;}if(u===me()){msg(m,'Себе подарить нельзя');return;}close(m);openGiftPicker(u);}});
+  /* раздел «Подарки» в кошельке: Купить · Мои · Полученные */
+  async function openMyGifts(tab){if(!logged()){needLogin();return;}tab=tab||'buy';
+   var m=sheet('Подарки','<div class="empty">Загружаем…</div>'),b=m.querySelector('.body');
+   async function draw(){var h='<div class="seg2 shtabs"><button type="button" data-tab="buy" class="'+(tab==='buy'?'on':'')+'">Купить</button><button type="button" data-tab="mine" class="'+(tab==='mine'?'on':'')+'">Мои</button><button type="button" data-tab="got" class="'+(tab==='got'?'on':'')+'">Полученные</button></div>';
+    if(tab==='buy'){var L=(await items()).filter(function(i){return i.kind==='gift';});
+     h+='<p class="qrtxt" style="text-align:left;margin-top:10px">Купленный подарок попадёт во вкладку «Мои». Оттуда его можно подарить любому другу.</p><div class="gfgrid">'+
+      L.map(function(i){return '<button type="button" class="gfi" data-buyg="'+e(i.code)+'"><span>'+e(i.data.emoji)+'</span><b>'+e(i.name)+'</b><small>'+star('st')+amt(i.price)+'</small></button>';}).join('')+'</div>';}
+    if(tab==='mine'){var S=groupStock(await stock());
+     h+=S.length?'<div class="gfwall">'+S.map(function(g){return '<div class="gfc"><span class="gfe">'+e(g.emoji)+'</span><b>'+e(g.name)+(g.ids.length>1?' ×'+g.ids.length:'')+'</b><button class="chipbtn" type="button" data-give="'+g.ids[0]+'">Подарить</button></div>';}).join('')+'</div>'
+      :'<div class="empty">Пока пусто. Купи подарок во вкладке «Купить».</div>';}
+    if(tab==='got'){var l=await giftsOf(me());
+     h+=l.length?'<div class="gfwall">'+l.map(function(g){return giftCard(g,true);}).join('')+'</div>':'<div class="empty">Тебе пока ничего не дарили.</div>';}
+    b.innerHTML=h;}
+   b.addEventListener('click',async function(ev){var t=ev.target.closest('button');if(!t)return;
+    if(t.dataset.tab){tab=t.dataset.tab;b.innerHTML='<div class="empty">Загружаем…</div>';draw().catch(function(x){b.innerHTML='<div class="empty">'+e(x.message)+'</div>';});return;}
+    if(t.dataset.buyg){var it=item(t.dataset.buyg);if(!it)return;
+     pay('Покупка подарка','<span class="gfbig">'+e(it.data.emoji)+'</span><span>«'+e(it.name)+'»</span>',it.price,function(w){return rpc('sky_buy_gift',{p_wallet:w,p_item:it.code},true);},
+      function(r,pm){pm.querySelector('.body').innerHTML='<div class="done"><span class="gfbig pop">'+e(it.data.emoji)+'</span><b>Подарок куплен!</b><span>Он лежит во вкладке «Мои» — можно подарить сейчас или позже</span></div><div class="btns"><button class="skbtn" data-a="later" type="button">Позже</button><button class="skbtn p" data-a="now" type="button">Подарить</button></div>';
+       pm.querySelector('[data-a=later]').addEventListener('click',function(){close(pm);tab='mine';draw();});
+       pm.querySelector('[data-a=now]').addEventListener('click',function(){close(pm);openGive({from:r.id,done:function(){tab='mine';draw();}});});});return;}
+    if(t.dataset.give){openGive({from:+t.dataset.give,done:function(){draw();}});return;}
+    if(t.dataset.sell){t.disabled=true;try{var r=await rpc('sky_sell_gift',{p_gift:+t.dataset.sell},true);msg(m,'Обменяно: +'+amt(r.amount)+' SkyToken на основной кошелёк',true);cache={};refreshAll();await draw();}catch(x){t.disabled=false;msg(m,x.message);}}});
    draw().catch(function(x){b.innerHTML='<div class="empty">'+e(x.message)+'</div>';});}
 
   /* ---------- розыгрыши ---------- */
