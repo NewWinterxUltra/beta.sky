@@ -3128,10 +3128,10 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('
    var m=sheet('SkyToken · @'+u,'<div class="empty">Загружаем…</div>');
    try{var w=await wallet(u,true),h=await awards(u),p=parts(w.balance);
     m.querySelector('.body').innerHTML='<div class="bigbal">'+star()+'<span class="n">'+p.i+'<small>,'+p.d+'</small></span><span class="u">SkyToken</span></div>'+
-     (logged()?'<button class="skbtn p w" data-a="gift" type="button">🎁 Подарить подарок</button>':'')+'<div class="ogifts"></div>'+
+     '<div class="ogifts"></div>'+
      '<p class="qrtxt">Чтобы перевести SkyToken, попроси у @'+e(u)+' номер кошелька или QR-код.</p>'+
      '<h4>Награды</h4>'+(h.length?h.map(function(a){return histRow({t:'award',kind:a.kind,note:a.note,amount:a.amount,created_at:a.created_at});}).join(''):'<div class="empty">Пока ни одной награды.</div>');
-var gb=m.querySelector('[data-a=gift]');if(gb)gb.addEventListener('click',function(){close(m);openGiftPicker(u);});
+
     giftsOf(u).then(function(l){var og=m.querySelector('.ogifts');if(og&&l.length)og.innerHTML='<h4>Подарки · '+l.length+'</h4><div class="gfwall">'+l.slice(0,12).map(function(g){return giftCard(g,false);}).join('')+'</div>';}).catch(function(){});}
    catch(x){m.querySelector('.body').innerHTML='<div class="empty">Не удалось загрузить. Проверь интернет.</div>';}}
 
