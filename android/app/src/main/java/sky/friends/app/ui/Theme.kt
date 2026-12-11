@@ -97,7 +97,10 @@ fun SkyTheme(content: @Composable () -> Unit) {
     val scheme: ColorScheme = if (Build.VERSION.SDK_INT >= 31) {
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
     } else if (dark) DarkScheme else LightScheme
-    MaterialTheme(colorScheme = scheme, shapes = ExpressiveShapes, typography = type(), content = content)
+    MaterialTheme(colorScheme = scheme, shapes = ExpressiveShapes, typography = type()) {
+        // цвет текста по умолчанию — под тему (в тёмной — светлый)
+        androidx.compose.material3.Surface(color = scheme.background, contentColor = scheme.onBackground) { content() }
+    }
 }
 
 /**

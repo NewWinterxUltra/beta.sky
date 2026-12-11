@@ -39,13 +39,23 @@ object Net {
 
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-    private fun saveSession(user: String, s: JSONObject) {
+    private fun saveSession(user: String, s: JSONObject, canon: Boolean = true) {
         val exp = if (s.has("expires_at")) s.optLong("expires_at") * 1000 else System.currentTimeMillis() + s.optLong("expires_in", 3600) * 1000
-        prefs.edit().putString("user", user).putString("at", s.getString("access_token"))
+        prefs.edit().putString("user", user).putBoolean("canon", canon).putString("at", s.getString("access_token"))
             .putString("rt", s.getString("refresh_token")).putLong("exp", exp).apply()
     }
 
-    fun logout() { prefs.edit().remove("user").remove("at").remove("rt").remove("exp").apply() }
+    /** Ник ровно так, как он записан в базе (регистр букв важен для чатов, баланса и звонков) */
+    suspend fun canon() {
+        if (!loggedIn || prefs.getBoolean("canon", false)) return
+        try {
+            val t = token()
+            val n = withContext(Dispatchers.IO) { usernameFor(t) }
+            prefs.edit().putString("user", n).putBoolean("canon", true).apply()
+        } catch (_: Exception) {}
+    }
+
+    fun logout() { prefs.edit().remove("canon").remove("user").remove("at").remove("rt").remove("exp").apply() }
 
     private fun exec(req: Request): String {
         http.newCall(req).execute().use { r ->
@@ -80,7 +90,7 @@ object Net {
             })
         }
         if (o.optBoolean("email_required")) throw ApiError("Сначала привяжи почту к аккаунту на сайте — это нужно один раз")
-        saveSession(user, s)
+        saveSession(try { usernameFor(s.getString("access_token")) } catch (e: Exception) { user }, s)
     }
 
     private fun anonPost(path: String, body: JSONObject, auth: String = KEY): Pair<Int, JSONObject> {
@@ -108,7 +118,7 @@ object Net {
         val (c, o) = anonPost("/functions/v1/anonet-auth", JSONObject().put("action", "register").put("username", user).put("password", pass).put("email", email))
         if (o.optBoolean("invited")) return@withContext false
         val s = o.optJSONObject("session") ?: throw ApiError(authErr(o.optString("error"), c))
-        saveSession(user, s); true
+        saveSession(try { usernameFor(s.getString("access_token")) } catch (e: Exception) { user }, s); true
     }
 
     private fun verify(type: String, email: String, code: String): JSONObject {
@@ -158,7 +168,7 @@ object Net {
             val txt = r.body?.string() ?: ""
             if (r.code == 400 || r.code == 401) { logout(); throw ApiError("Сессия истекла — войди снова", 401) }
             if (!r.isSuccessful) throw ApiError("Нет связи с сервером", r.code)
-            saveSession(me, JSONObject(txt))
+            saveSession(me, JSONObject(txt), canon = prefs.getBoolean("canon", false))
         }
         access
     }

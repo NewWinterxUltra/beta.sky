@@ -44,6 +44,7 @@ class Realtime(
             while (isActive && !stopped) {
                 if (!Net.loggedIn) { delay(5000); continue }
                 try {
+                    Net.canon()
                     me = Net.me
                     val tok = Net.token()
                     lastToken = tok

@@ -122,6 +122,8 @@ private val tabs = listOf(Tab("Лента", Icons.Rounded.Home), Tab("Чаты",
 @Composable
 private fun Home(onLogout: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
+    var ready by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { Net.canon(); ready = true }
     val openPeer by SkyApp.openPeer.collectAsState()
     var peer by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(openPeer) { openPeer?.let { peer = it; tab = 1; SkyApp.openPeer.value = null } }
@@ -143,7 +145,7 @@ private fun Home(onLogout: () -> Unit) {
                 (slideInHorizontally(Motion.spatial()) { it / 5 * dir } + fadeIn(Motion.effects()) + scaleIn(Motion.spatial(), 0.96f)) togetherWith
                     (slideOutHorizontally(Motion.spatial()) { -it / 5 * dir } + fadeOut(Motion.effects()))
             }, label = "tabs") { t ->
-                when (t) {
+                if (!ready) Box(Modifier.fillMaxSize()) else when (t) {
                     0 -> FeedScreen(top, bottom) { u -> peer = u }
                     1 -> ChatsScreen(top, bottom) { u -> peer = u }
                     else -> ProfileScreen(top, bottom, onLogout)
