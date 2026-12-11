@@ -69,8 +69,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 import sky.friends.app.ui.ChatScreen
 import sky.friends.app.ui.ChatsScreen
 import sky.friends.app.ui.FeedScreen
@@ -136,7 +137,7 @@ private fun Home(onLogout: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(cs.surface)) {
         // содержимое — источник для «матового стекла» панелей
-        Box(Modifier.fillMaxSize().hazeSource(haze)) {
+        Box(Modifier.fillMaxSize().haze(haze)) {
             AnimatedContent(tab, transitionSpec = {
                 val dir = if (targetState > initialState) 1 else -1
                 (slideInHorizontally(Motion.spatial()) { it / 5 * dir } + fadeIn(Motion.effects()) + scaleIn(Motion.spatial(), 0.96f)) togetherWith
@@ -152,7 +153,7 @@ private fun Home(onLogout: () -> Unit) {
 
         // верхняя полупрозрачная панель
         Row(Modifier.fillMaxWidth()
-            .hazeEffect(haze) { backgroundColor = cs.surface; tints = listOf(HazeTint(cs.surface.copy(alpha = .55f))); blurRadius = 28.dp }
+            .hazeChild(haze, HazeStyle(backgroundColor = cs.surface, tints = listOf(HazeTint(cs.surface.copy(alpha = .55f))), blurRadius = 28.dp))
             .statusBarsPadding().height(64.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             AnimatedContent(tabs[tab].title, transitionSpec = {
                 (fadeIn(Motion.effects()) + scaleIn(Motion.fastSpatial(), 0.8f)) togetherWith fadeOut(Motion.effects())
@@ -166,7 +167,7 @@ private fun Home(onLogout: () -> Unit) {
         Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp)
             .shadow(18.dp, RoundedCornerShape(36.dp), ambientColor = cs.primary.copy(alpha = .25f), spotColor = cs.primary.copy(alpha = .25f))
             .clip(RoundedCornerShape(36.dp))
-            .hazeEffect(haze) { backgroundColor = cs.surface; tints = listOf(HazeTint(cs.surfaceContainer.copy(alpha = .62f))); blurRadius = 30.dp }
+            .hazeChild(haze, HazeStyle(backgroundColor = cs.surface, tints = listOf(HazeTint(cs.surfaceContainer.copy(alpha = .62f))), blurRadius = 30.dp))
             .padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             tabs.forEachIndexed { i, t -> NavItem(t, i == tab) { if (tab == i) peer = null; tab = i } }
         }
