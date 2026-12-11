@@ -28,8 +28,10 @@ object Repo {
         for (i in 0 until a.length()) a.getJSONObject(i).let { avatars[it.optString("username")] = it.optString("avatar") }
     }
 
-    suspend fun feed(page: Int, size: Int = 15): List<Post> {
-        val a = Net.get("posts?select=id,author_username,author_avatar,content,image,likes,created_at,repost_from&order=created_at.desc&offset=${page * size}&limit=$size")
+    suspend fun feed(page: Int, size: Int = 15): List<Post> =
+        postsFrom(Net.get("posts?select=id,author_username,author_avatar,content,image,likes,created_at,repost_from&order=created_at.desc&offset=${page * size}&limit=$size"))
+
+    suspend fun postsFrom(a: JSONArray): List<Post> {
         val ids = (0 until a.length()).map { a.getJSONObject(it).optString("id") }
         // число лайков считаем по таблице лайков — так же, как сайт
         val liked = HashSet<String>(); val cnt = HashMap<String, Int>()
