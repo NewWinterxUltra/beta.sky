@@ -79,7 +79,71 @@ object Net {
                 else -> "Не удалось войти: $code"
             })
         }
+        if (o.optBoolean("email_required")) throw ApiError("Сначала привяжи почту к аккаунту на сайте — это нужно один раз")
         saveSession(user, s)
+    }
+
+    private fun anonPost(path: String, body: JSONObject, auth: String = KEY): Pair<Int, JSONObject> {
+        val req = Request.Builder().url("$URL$path").header("apikey", KEY).header("Authorization", "Bearer $auth")
+            .post(body.toString().toRequestBody(JSON)).build()
+        http.newCall(req).execute().use { r ->
+            val t = r.body?.string() ?: ""
+            return r.code to (try { JSONObject(t) } catch (e: Exception) { JSONObject() })
+        }
+    }
+    private fun authErr(code: String, http: Int) = when (code) {
+        "username_unavailable" -> "Этот ник уже занят"
+        "email_required" -> "Для регистрации обязательно укажи email"
+        "email_in_use_or_invite_failed" -> "Этот email уже используется или письмо не удалось отправить"
+        "password_too_short" -> "Пароль должен быть не короче 8 символов"
+        "rate_limited" -> "Письмо уже отправляли недавно. Используй код из последнего письма или попробуй через час"
+        "registration_failed" -> "Не удалось создать аккаунт"
+        "server_not_configured" -> "Авторизация ещё не настроена на сервере"
+        "" -> if (http == 429) "Слишком много попыток. Подожди минуту" else "Ошибка сервера ($http)"
+        else -> "Ошибка: $code"
+    }
+
+    /** Регистрация. true — вошли сразу; false — на почту ушёл код, его нужно ввести */
+    suspend fun register(user: String, pass: String, email: String): Boolean = withContext(Dispatchers.IO) {
+        val (c, o) = anonPost("/functions/v1/anonet-auth", JSONObject().put("action", "register").put("username", user).put("password", pass).put("email", email))
+        if (o.optBoolean("invited")) return@withContext false
+        val s = o.optJSONObject("session") ?: throw ApiError(authErr(o.optString("error"), c))
+        saveSession(user, s); true
+    }
+
+    private fun verify(type: String, email: String, code: String): JSONObject {
+        val (c, o) = anonPost("/auth/v1/verify", JSONObject().put("type", type).put("email", email).put("token", code))
+        if (c !in 200..299 || !o.has("access_token")) throw ApiError("Код не подошёл. Введи код из последнего письма")
+        return o
+    }
+    private fun setPassword(at: String, pass: String) {
+        val req = Request.Builder().url("$URL/auth/v1/user").header("apikey", KEY).header("Authorization", "Bearer $at")
+            .put(JSONObject().put("password", pass).toString().toRequestBody(JSON)).build()
+        http.newCall(req).execute().use { if (!it.isSuccessful) throw ApiError("Не удалось сохранить пароль") }
+    }
+    private fun usernameFor(at: String): String {
+        val req = Request.Builder().url("$URL/rest/v1/rpc/anonet_current_username").header("apikey", KEY).header("Authorization", "Bearer $at")
+            .post("{}".toRequestBody(JSON)).build()
+        http.newCall(req).execute().use { r -> val t = (r.body?.string() ?: "").trim().trim('"'); if (!r.isSuccessful || t.isEmpty() || t == "null") throw ApiError("Профиль не найден"); return t }
+    }
+
+    /** Подтверждение регистрации кодом из письма */
+    suspend fun confirmRegistration(user: String, pass: String, email: String, code: String) = withContext(Dispatchers.IO) {
+        val s = verify("invite", email, code)
+        setPassword(s.getString("access_token"), pass)
+        saveSession(usernameFor(s.getString("access_token")).ifEmpty { user }, s)
+    }
+
+    /** Восстановление пароля: письмо с кодом */
+    suspend fun sendRecovery(email: String) = withContext(Dispatchers.IO) {
+        val (c, o) = anonPost("/auth/v1/recover", JSONObject().put("email", email))
+        if (c == 429) throw ApiError("Слишком часто. Подожди минуту и попробуй снова")
+        if (c !in 200..299) throw ApiError(o.optString("msg").ifEmpty { "Не удалось отправить письмо" })
+    }
+    suspend fun finishRecovery(email: String, code: String, newPass: String) = withContext(Dispatchers.IO) {
+        val s = verify("recovery", email, code)
+        setPassword(s.getString("access_token"), newPass)
+        saveSession(usernameFor(s.getString("access_token")), s)
     }
 
     /** Действующий токен; обновляет его заранее, за минуту до истечения. */

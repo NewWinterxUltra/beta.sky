@@ -109,52 +109,6 @@ fun Modifier.stagger(index: Int): Modifier {
     return this.graphicsLayer { alpha = p.coerceIn(0f, 1f); translationY = (1f - p) * 60f; scaleX = 0.94f + 0.06f * p; scaleY = scaleX }
 }
 
-// ===================== Вход =====================
-@Composable
-fun LoginScreen(onDone: () -> Unit) {
-    var user by remember { mutableStateOf("") }
-    var pass by remember { mutableStateOf("") }
-    var err by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val cs = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(cs.primaryContainer, cs.surface, cs.tertiaryContainer.copy(alpha = .6f))))) {
-        // мягкие «пятна» на фоне
-        Box(Modifier.size(320.dp).graphicsLayer { translationX = -120f; translationY = -80f }.clip(CircleShape).background(cs.primary.copy(alpha = .14f)))
-        Box(Modifier.size(260.dp).align(Alignment.BottomEnd).graphicsLayer { translationX = 90f; translationY = 60f }.clip(CircleShape).background(cs.tertiary.copy(alpha = .14f)))
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text("Friends.Sky", style = MaterialTheme.typography.displaySmall, color = cs.primary, modifier = Modifier.stagger(0))
-            Spacer(Modifier.height(6.dp))
-            Text("Твоя сеть. Твои правила.", style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant, modifier = Modifier.stagger(1))
-            Spacer(Modifier.height(28.dp))
-            Column(Modifier.stagger(2).clip(RoundedCornerShape(32.dp)).background(cs.surfaceContainerLowest.copy(alpha = .85f)).padding(20.dp)) {
-                OutlinedTextField(user, { user = it.trim().removePrefix("@") }, label = { Text("Ник") }, singleLine = true, shape = RoundedCornerShape(20.dp),
-                    prefix = { Text("@") }, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next))
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(pass, { pass = it }, label = { Text("Пароль") }, singleLine = true, shape = RoundedCornerShape(20.dp),
-                    visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done))
-                AnimatedVisibility(err.isNotEmpty()) { Text(err, color = cs.error, modifier = Modifier.padding(top = 10.dp, start = 4.dp)) }
-                Spacer(Modifier.height(16.dp))
-                MorphButton(onClick = {
-                    if (busy) return@MorphButton
-                    if (user.isEmpty() || pass.isEmpty()) { err = "Введи ник и пароль"; return@MorphButton }
-                    busy = true; err = ""
-                    scope.launch {
-                        try { Net.login(user, pass); onDone() } catch (e: Exception) { err = e.message ?: "Не удалось войти" }
-                        busy = false
-                    }
-                }, modifier = Modifier.fillMaxWidth()) {
-                    if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = LocalContentColor.current, strokeWidth = 3.dp) else Text("Войти")
-                }
-                Spacer(Modifier.height(10.dp))
-                Text("Регистрация и сброс пароля — на сайте, аккаунт тот же.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-            }
-        }
-    }
-}
-
 // ===================== Лента =====================
 @Composable
 fun FeedScreen(top: Dp, bottom: Dp, onUser: (String) -> Unit) {
