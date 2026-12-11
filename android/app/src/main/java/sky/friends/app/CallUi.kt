@@ -120,16 +120,40 @@ class IncomingCallActivity : ComponentActivity() {
 
 /** Экран разговора */
 class CallActivity : ComponentActivity() {
-    companion object { const val ACTION_ACCEPT = "sky.accept" }
+    companion object {
+        const val ACTION_ACCEPT = "sky.accept"
+        const val ACTION_START = "sky.start"
+        fun call(ctx: android.content.Context, peer: String, video: Boolean) =
+            ctx.startActivity(Intent(ctx, CallActivity::class.java).setAction(ACTION_START).putExtra("peer", peer).putExtra("video", video))
+    }
+    private var pending: (() -> Unit)? = null
+    private val perms = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        if (res[android.Manifest.permission.RECORD_AUDIO] == false && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            android.widget.Toast.makeText(this, "Без доступа к микрофону собеседник тебя не услышит", android.widget.Toast.LENGTH_LONG).show()
+        }
+        pending?.invoke(); pending = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(); super.onCreate(savedInstanceState); overLock()
-        if (intent?.action == ACTION_ACCEPT) accept()
+        if (savedInstanceState == null) act(intent)
         setContent { SkyTheme { CallScreen { finish() } } }
     }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (intent.action == ACTION_ACCEPT) accept() }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); act(intent) }
+
+    private fun act(i: Intent?) {
+        when (i?.action) {
+            ACTION_ACCEPT -> { Calls.cancelIncomingNotif(); withPerms(Calls.state.value.video) { accept() } }
+            ACTION_START -> { val p = i.getStringExtra("peer") ?: return; val v = i.getBooleanExtra("video", false); withPerms(v) { Calls.start(p, v) } }
+        }
+    }
+    private fun withPerms(video: Boolean, then: () -> Unit) {
+        val need = mutableListOf(android.Manifest.permission.RECORD_AUDIO)
+        if (video) need += android.Manifest.permission.CAMERA
+        val missing = need.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) then() else { pending = then; perms.launch(missing.toTypedArray()) }
+    }
     private fun accept() {
-        Calls.cancelIncomingNotif()
         getSystemService(KeyguardManager::class.java)?.requestDismissKeyguard(this, null)
         Calls.accept()
     }
@@ -162,7 +186,13 @@ private fun Pulse(content: @Composable () -> Unit) {
 @Composable
 private fun CallScreen(onClose: () -> Unit) {
     val s by Calls.state.collectAsState()
-    LaunchedEffect(s.phase) { if (s.phase == Phase.IDLE) onClose(); if (s.phase == Phase.ENDED) { delay(1300); onClose() } }
+    // закрываемся, только когда звонок уже был и закончился (пока спрашиваем разрешения, звонок ещё «не начат»)
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(s.phase) {
+        if (s.phase != Phase.IDLE) seen = true
+        if (s.phase == Phase.IDLE) { if (seen) onClose() else { delay(60_000); if (Calls.state.value.phase == Phase.IDLE) onClose() } }
+        if (s.phase == Phase.ENDED) { delay(1300); onClose() }
+    }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(500) } }
     CallBackdrop(s.peer) {

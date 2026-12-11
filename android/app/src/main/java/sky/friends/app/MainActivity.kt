@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Person
@@ -81,7 +82,25 @@ import sky.friends.app.ui.ProfileScreen
 import sky.friends.app.ui.SkyTheme
 
 class MainActivity : ComponentActivity() {
-    private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { SkyService.start(this) }
+    private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { SkyService.start(this); askSystem() }
+
+    /** Один раз просим то, без чего телефон не зазвонит: не усыплять приложение и звонок на весь экран */
+    private fun askSystem() {
+        val p = getSharedPreferences("sky", MODE_PRIVATE)
+        val pm = getSystemService(android.os.PowerManager::class.java)
+        if (!p.getBoolean("asked_battery", false) && !pm.isIgnoringBatteryOptimizations(packageName)) {
+            p.edit().putBoolean("asked_battery", true).apply()
+            try { startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:$packageName"))); return } catch (_: Exception) {}
+        }
+        if (Build.VERSION.SDK_INT >= 34 && !p.getBoolean("asked_fsi", false)) {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            if (!nm.canUseFullScreenIntent()) {
+                p.edit().putBoolean("asked_fsi", true).apply()
+                android.widget.Toast.makeText(this, "Разреши «звонки на весь экран» — иначе входящий звонок будет только уведомлением", android.widget.Toast.LENGTH_LONG).show()
+                try { startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, android.net.Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -103,8 +122,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
     private fun handle(i: Intent?) { i?.getStringExtra("peer")?.let { SkyApp.openPeer.value = it } }
 
-    override fun onStart() { super.onStart(); SkyApp.foreground = true; SkyService.start(this) }
-    override fun onStop() { SkyApp.foreground = false; super.onStop() }
+    override fun onStart() { super.onStart(); SkyApp.foreground = true; SkyService.start(this); SkyService.current?.presence(true) }
+    override fun onStop() { SkyApp.foreground = false; SkyService.current?.presence(false); super.onStop() }
 
     private fun askPermissions() {
         val need = mutableListOf<String>()
@@ -112,7 +131,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) want(Manifest.permission.POST_NOTIFICATIONS)
         want(Manifest.permission.RECORD_AUDIO); want(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= 31) want(Manifest.permission.BLUETOOTH_CONNECT)
-        if (need.isEmpty()) SkyService.start(this) else perms.launch(need.toTypedArray())
+        if (need.isEmpty()) { SkyService.start(this); askSystem() } else perms.launch(need.toTypedArray())
     }
 }
 
@@ -133,6 +152,12 @@ private fun Home(onLogout: () -> Unit) {
     val botInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val top = topInset + 64.dp
     val bottom = botInset + 96.dp
+
+    val call by Calls.state.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(call.phase) {
+        if (call.phase == Phase.INCOMING) ctx.startActivity(Intent(ctx, IncomingCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     BackHandler(peer != null) { peer = null }
     BackHandler(peer == null && tab != 0) { tab = 0 }
@@ -163,6 +188,19 @@ private fun Home(onLogout: () -> Unit) {
             Spacer(Modifier.weight(1f))
             val online by SkyApp.online.collectAsState()
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (online) Color(0xFF2ED573) else cs.outline))
+        }
+
+        // идёт звонок — «таблетка» сверху, чтобы вернуться к нему
+        AnimatedVisibility(call.phase == Phase.OUTGOING || call.phase == Phase.CONNECTING || call.phase == Phase.ACTIVE,
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 70.dp),
+            enter = fadeIn(Motion.effects()) + scaleIn(Motion.fastSpatial(), 0.6f), exit = fadeOut(Motion.effects()) + scaleOut(Motion.fastSpatial(), 0.6f)) {
+            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF2ED573))
+                .clickable { ctx.startActivity(Intent(ctx, CallActivity::class.java)) }.padding(horizontal = 18.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(androidx.compose.material.icons.Icons.Rounded.Call, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("@${call.peer} · вернуться к звонку", color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
         }
 
         // плавающая навигация-«таблетка» из матового стекла

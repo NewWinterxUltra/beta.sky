@@ -90,6 +90,9 @@ object Calls {
     val localVideo: VideoTrack? get() = videoTrack
     private var capturer: CameraVideoCapturer? = null
     private var texHelper: SurfaceTextureHelper? = null
+    private var audioSrc: org.webrtc.AudioSource? = null
+    private var videoSrc: org.webrtc.VideoSource? = null
+    private var restartJob: Job? = null
 
     private var offerSdp: JSONObject? = null
     private var relayOffer = false
@@ -115,7 +118,8 @@ object Calls {
             "offer" -> onOffer(p, from)
             "ans" -> if (s.peer == from && caller) {
                 val sd = p.optJSONObject("sdp") ?: return@launch
-                try { setRemote(sd); drain(); if (s.phase == Phase.OUTGOING) { stopTones(); set { it.copy(phase = Phase.CONNECTING, status = "Соединяем…") } } } catch (e: Exception) { Log.w(TAG, "ans", e) }
+                try { setRemote(sd); drain(); if (s.phase == Phase.OUTGOING) { stopTones(); set { it.copy(phase = Phase.CONNECTING, status = "Соединяем…") }
+                    timeout?.cancel(); timeout = scope.launch { delay(25_000); if (state.value.phase == Phase.CONNECTING) { Net.signal(from, JSONObject().put("k", "end")); finish("Не удалось соединиться") } } } } catch (e: Exception) { Log.w(TAG, "ans", e) }
             }
             "ice" -> if (s.peer == from) {
                 val c = p.optJSONObject("c") ?: return@launch
@@ -151,7 +155,7 @@ object Calls {
             Net.signal(from, JSONObject().put("k", "busy")); return
         }
         offerSdp = p.optJSONObject("sdp"); relayOffer = p.optBoolean("relay") || offerSdp == null
-        inIce.clear(); outIce.clear(); canSend = false; caller = false
+        inIce.clear(); outIce.clear(); canSend = false; caller = false; restarts = 0
         state.value = CallState(phase = Phase.INCOMING, peer = from, video = p.optBoolean("video"), status = if (p.optBoolean("video")) "Видеозвонок" else "Аудиозвонок")
         ring()
         showIncoming(from, p.optBoolean("video"))
@@ -183,7 +187,7 @@ object Calls {
 
     fun start(peer: String, video: Boolean) = scope.launch {
         if (state.value.phase != Phase.IDLE && state.value.phase != Phase.ENDED) return@launch
-        caller = true; inIce.clear(); outIce.clear(); canSend = false; relayOffer = false
+        caller = true; inIce.clear(); outIce.clear(); canSend = false; relayOffer = false; restarts = 0
         state.value = CallState(phase = Phase.OUTGOING, peer = peer, video = video, status = "Вызов…", speaker = video, camOn = video)
         SkyService.callStarted(ctx)
         try {
@@ -212,6 +216,20 @@ object Calls {
     fun toggleSpeaker() { val sp = !state.value.speaker; route(sp); set { it.copy(speaker = sp) } }
     fun toggleCam() { val on = !state.value.camOn; videoTrack?.setEnabled(on); set { it.copy(camOn = on) } }
     fun switchCam() { try { capturer?.switchCamera(null) } catch (_: Exception) {} }
+
+    private var restarts = 0
+    private suspend fun iceRestart() {
+        val conn = pc ?: return
+        if (!caller) return
+        if (restarts++ >= 2) { Net.signal(state.value.peer, JSONObject().put("k", "end")); finish("Связь потеряна"); return }
+        try {
+            val c = MediaConstraints().apply { mandatory.add(MediaConstraints.KeyValuePair("IceRestart", "true")) }
+            val o = sdpCall { obs -> conn.createOffer(obs, c) }
+            setLocal(o)
+            Net.signal(state.value.peer, JSONObject().put("k", "offer").put("restart", true).put("sdp", sdpJson(o)).put("video", state.value.video))
+            restartJob = scope.launch { delay(10_000); if (pc?.connectionState() != PeerConnection.PeerConnectionState.CONNECTED) { Net.signal(state.value.peer, JSONObject().put("k", "end")); finish("Связь потеряна") } }
+        } catch (e: Exception) { Log.w(TAG, "restart", e) }
+    }
 
     // ---------- WebRTC ----------
     private fun fac(): PeerConnectionFactory {
@@ -255,12 +273,17 @@ object Calls {
                 scope.launch {
                     when (s) {
                         PeerConnection.PeerConnectionState.CONNECTED -> {
-                            timeout?.cancel(); stopTones()
+                            timeout?.cancel(); stopTones(); restartJob?.cancel(); restarts = 0
                             set { it.copy(phase = Phase.ACTIVE, status = "На связи", startedAt = if (it.startedAt > 0) it.startedAt else System.currentTimeMillis()) }
                             SkyService.callStarted(ctx)
                         }
-                        PeerConnection.PeerConnectionState.DISCONNECTED -> set { it.copy(status = "Восстанавливаем…") }
-                        PeerConnection.PeerConnectionState.FAILED -> finish("Связь потеряна")
+                        PeerConnection.PeerConnectionState.DISCONNECTED -> {
+                            set { it.copy(status = "Восстанавливаем…") }
+                            restartJob?.cancel(); restartJob = scope.launch { delay(3500); if (pc?.connectionState() != PeerConnection.PeerConnectionState.CONNECTED) iceRestart() }
+                        }
+                        PeerConnection.PeerConnectionState.FAILED -> if (caller && restartJob?.isActive != true) iceRestart() else {
+                            restartJob?.cancel(); restartJob = scope.launch { delay(10_000); if (pc?.connectionState() != PeerConnection.PeerConnectionState.CONNECTED) { Net.signal(state.value.peer, JSONObject().put("k", "end")); finish("Связь потеряна") } }
+                        }
                         else -> {}
                     }
                 }
@@ -284,7 +307,7 @@ object Calls {
 
     private fun addLocalTracks(video: Boolean) {
         val f = fac()
-        val src = f.createAudioSource(MediaConstraints())
+        val src = f.createAudioSource(MediaConstraints()); audioSrc = src
         audioTrack = f.createAudioTrack("a0", src).also { pc!!.addTrack(it, listOf("s0")) }
         if (video) {
             try {
@@ -292,7 +315,7 @@ object Calls {
                 val name = en.deviceNames.firstOrNull { en.isFrontFacing(it) } ?: en.deviceNames.firstOrNull() ?: return
                 val cap = en.createCapturer(name, null)
                 val helper = SurfaceTextureHelper.create("cap", egl.eglBaseContext)
-                val vs = f.createVideoSource(false)
+                val vs = f.createVideoSource(false); videoSrc = vs
                 cap.initialize(helper, ctx, vs.capturerObserver)
                 cap.startCapture(960, 540, 24)
                 capturer = cap; texHelper = helper
@@ -332,17 +355,27 @@ object Calls {
     private suspend fun flushIce() { canSend = true; val l = outIce.toList(); outIce.clear(); l.forEach { Net.signal(state.value.peer, JSONObject().put("k", "ice").put("c", it)) } }
 
     private fun releaseMedia() {
-        try { capturer?.stopCapture() } catch (_: Exception) {}
-        try { capturer?.dispose() } catch (_: Exception) {}
-        capturer = null
-        try { texHelper?.dispose() } catch (_: Exception) {}
-        texHelper = null
-        try { pc?.dispose() } catch (_: Exception) {}
-        pc = null; audioTrack = null; videoTrack = null; remoteTrack = null
+        restartJob?.cancel()
+        val cap = capturer; val th = texHelper; val conn = pc; val at = audioTrack; val vt = videoTrack; val asrc = audioSrc; val vsrc = videoSrc
+        capturer = null; texHelper = null; pc = null; audioTrack = null; videoTrack = null; remoteTrack = null; audioSrc = null; videoSrc = null
+        try { conn?.close() } catch (_: Exception) {}
+        // экран звонка сначала отпускает видео, потом освобождаем камеру и движок
+        scope.launch {
+            delay(700)
+            try { cap?.stopCapture() } catch (_: Exception) {}
+            try { cap?.dispose() } catch (_: Exception) {}
+            try { th?.dispose() } catch (_: Exception) {}
+            try { conn?.dispose() } catch (_: Exception) {}
+            try { at?.dispose() } catch (_: Exception) {}
+            try { vt?.dispose() } catch (_: Exception) {}
+            try { asrc?.dispose() } catch (_: Exception) {}
+            try { vsrc?.dispose() } catch (_: Exception) {}
+        }
     }
 
     private fun finish(msg: String, notify: Boolean = true) {
         timeout?.cancel(); stopRinging(); stopTones(); cancelIncomingNotif()
+        set { it.copy(remoteVideo = false, camOn = false) }
         releaseMedia(); audio(false)
         offerSdp = null; inIce.clear(); outIce.clear(); canSend = false
         set { it.copy(phase = Phase.ENDED, status = msg) }

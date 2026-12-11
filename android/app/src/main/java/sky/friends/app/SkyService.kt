@@ -31,8 +31,10 @@ class SkyService : Service() {
             onSignal = { Calls.onSignal(it) },
             onMessage = { onDm(it) },
             onState = { SkyApp.online.value = it },
-        ).also { it.start() }
+        ).also { it.start(); it.presence(SkyApp.foreground) }
+        current = this
     }
+    fun presence(on: Boolean) = rt?.presence(on)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!Net.loggedIn) { stopSelf(); return START_NOT_STICKY }
@@ -41,7 +43,7 @@ class SkyService : Service() {
         return START_STICKY
     }
 
-    override fun onDestroy() { rt?.stop(); super.onDestroy() }
+    override fun onDestroy() { rt?.stop(); if (current === this) current = null; super.onDestroy() }
 
     private fun goForeground() {
         val s = Calls.state.value
@@ -104,6 +106,7 @@ class SkyService : Service() {
 
     companion object {
         const val ID = 4242
+        @Volatile var current: SkyService? = null
         fun start(ctx: Context) {
             if (!Net.loggedIn) return
             try { ContextCompat.startForegroundService(ctx, Intent(ctx, SkyService::class.java)) } catch (_: Exception) {}

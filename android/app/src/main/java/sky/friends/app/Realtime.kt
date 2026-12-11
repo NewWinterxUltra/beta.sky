@@ -34,7 +34,16 @@ class Realtime(
     private var lastToken = ""
 
     private fun nextRef() = (++ref).toString()
-    private fun topics() = listOf("realtime:anon-sig-$me", "realtime:app-dm-$me")
+    private fun topics() = listOf("realtime:anon-sig-$me", "realtime:app-dm-$me", "realtime:anon-lobby")
+    @Volatile private var present = false
+
+    /** «в сети» для друзей — только пока приложение открыто */
+    fun presence(on: Boolean) {
+        present = on
+        if (!open) return
+        send(JSONObject().put("topic", "realtime:anon-lobby").put("event", "presence").put("ref", nextRef())
+            .put("payload", JSONObject().put("type", "presence").put("event", if (on) "track" else "untrack").put("payload", JSONObject().put("u", me))))
+    }
 
     fun start() {
         stopped = false
@@ -84,6 +93,10 @@ class Realtime(
                     .put("postgres_changes", JSONArray().put(JSONObject().put("event", "INSERT").put("schema", "public").put("table", "messages").put("filter", "receiver=eq.$me")))
                     .put("private", false)
                 join("realtime:app-dm-$me", dm, tok)
+                val lobby = JSONObject().put("broadcast", JSONObject().put("ack", false).put("self", false))
+                    .put("presence", JSONObject().put("key", me)).put("postgres_changes", JSONArray()).put("private", false)
+                join("realtime:anon-lobby", lobby, tok)
+                if (present) scope.launch { delay(800); presence(true) }
                 done.complete(true)
             }
             override fun onMessage(webSocket: WebSocket, text: String) {

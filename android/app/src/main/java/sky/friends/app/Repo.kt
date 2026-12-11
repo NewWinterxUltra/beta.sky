@@ -31,20 +31,26 @@ object Repo {
     suspend fun feed(page: Int, size: Int = 15): List<Post> {
         val a = Net.get("posts?select=id,author_username,author_avatar,content,image,likes,created_at,repost_from&order=created_at.desc&offset=${page * size}&limit=$size")
         val ids = (0 until a.length()).map { a.getJSONObject(it).optString("id") }
-        val liked = HashSet<String>()
+        // число лайков считаем по таблице лайков — так же, как сайт
+        val liked = HashSet<String>(); val cnt = HashMap<String, Int>()
         if (ids.isNotEmpty()) {
-            val l = Net.get("post_likes?select=post_id&username=eq.${Net.enc(Net.me)}&post_id=in.(${ids.joinToString(",")})")
-            for (i in 0 until l.length()) liked.add(l.getJSONObject(i).optString("post_id"))
+            val l = Net.get("post_likes?select=post_id,username&post_id=in.(${ids.joinToString(",")})&limit=5000")
+            for (i in 0 until l.length()) l.getJSONObject(i).let { o ->
+                val pid = o.optString("post_id"); cnt[pid] = (cnt[pid] ?: 0) + 1
+                if (o.optString("username") == Net.me) liked.add(pid)
+            }
         }
+        val authors = (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("author_avatar").isEmpty() }.map { it.optString("author_username") }
+        try { loadAvatars(authors) } catch (_: Exception) {}
         return (0 until a.length()).map { i ->
-            val o = a.getJSONObject(i)
-            Post(o.optString("id"), o.optString("author_username"), o.optString("author_avatar"), o.optString("content"),
-                o.optString("image"), o.optInt("likes"), o.optString("created_at"), o.optString("repost_from"), liked.contains(o.optString("id")))
+            val o = a.getJSONObject(i); val id = o.optString("id")
+            Post(id, o.optString("author_username"), o.optString("author_avatar"), o.optString("content"),
+                o.optString("image"), cnt[id] ?: 0, o.optString("created_at"), o.optString("repost_from"), liked.contains(id))
         }
     }
 
     suspend fun like(id: String, on: Boolean) {
-        if (on) Net.insert("post_likes", JSONObject().put("post_id", id).put("username", Net.me))
+        if (on) try { Net.insert("post_likes", JSONObject().put("post_id", id).put("username", Net.me)) } catch (e: ApiError) { if (e.code != 409) throw e }
         else Net.delete("post_likes?post_id=eq.$id&username=eq.${Net.enc(Net.me)}")
     }
 

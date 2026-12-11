@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,29 +103,36 @@ import sky.friends.app.SkyApp
 import sky.friends.app.SkyService
 
 /** Плавное «выпрыгивание» элементов списка по очереди */
+private val seenKeys = HashSet<Any>()
+
 @Composable
-fun Modifier.stagger(index: Int): Modifier {
+fun Modifier.stagger(index: Int, key: Any? = null): Modifier {
+    if (key != null && seenKeys.contains(key)) return this
     var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(shown) { if (shown && key != null) seenKeys.add(key) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay((index.coerceAtMost(8) * 45L)); shown = true }
     val p by animateFloatAsState(if (shown) 1f else 0f, Motion.spatial(), label = "st")
     return this.graphicsLayer { alpha = p.coerceIn(0f, 1f); translationY = (1f - p) * 60f; scaleX = 0.94f + 0.06f * p; scaleY = scaleX }
 }
 
 // ===================== Лента =====================
+object FeedStore { val posts = mutableStateListOf<Post>(); var page = 0; var end = false; var listIndex = 0; var listOffset = 0 }
+object ChatsStore { val dialogs = mutableStateListOf<Dialog>(); var loaded = false }
 @Composable
 fun FeedScreen(top: Dp, bottom: Dp, onUser: (String) -> Unit) {
-    val posts = remember { mutableStateListOf<Post>() }
-    var page by remember { mutableStateOf(0) }
+    val posts = FeedStore.posts
+    var page by remember { mutableStateOf(FeedStore.page) }
     var loading by remember { mutableStateOf(false) }
-    var end by remember { mutableStateOf(false) }
+    var end by remember { mutableStateOf(FeedStore.end) }
     var err by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val list = rememberLazyListState()
+    val list = rememberLazyListState(FeedStore.listIndex, FeedStore.listOffset)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { FeedStore.listIndex = list.firstVisibleItemIndex; FeedStore.listOffset = list.firstVisibleItemScrollOffset } }
     fun more() {
         if (loading || end) return
         loading = true
         scope.launch {
-            try { val l = Repo.feed(page); if (l.size < 15) end = true; posts.addAll(l); page++; err = "" } catch (e: Exception) { err = e.message ?: "Ошибка" }
+            try { val l = Repo.feed(page); if (l.size < 15) end = true; posts.addAll(l.filter { n -> posts.none { it.id == n.id } }); page++; FeedStore.page = page; FeedStore.end = end; err = "" } catch (e: Exception) { err = e.message ?: "Ошибка" }
             loading = false
         }
     }
@@ -134,10 +143,10 @@ fun FeedScreen(top: Dp, bottom: Dp, onUser: (String) -> Unit) {
     }
     LazyColumn(state = list, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = top + 8.dp, bottom = bottom + 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(posts, key = { _, p -> p.id }) { i, p ->
-            PostCard(p, Modifier.stagger(i % 6).animateItem(), onUser) { on ->
+            PostCard(p, Modifier.stagger(i % 6, "p" + p.id).animateItem(), onUser) { on ->
                 val idx = posts.indexOfFirst { it.id == p.id }
                 if (idx >= 0) posts[idx] = p.copy(liked = on, likes = p.likes + if (on) 1 else -1)
-                scope.launch { try { Repo.like(p.id, on) } catch (_: Exception) { if (idx >= 0) posts[idx] = p } }
+                scope.launch { try { Repo.like(p.id, on) } catch (_: Exception) { val j = posts.indexOfFirst { it.id == p.id }; if (j >= 0) posts[j] = p } }
             }
         }
         item {
@@ -167,8 +176,9 @@ fun PostCard(p: Post, modifier: Modifier, onUser: (String) -> Unit, onLike: (Boo
         if (p.text.isNotBlank()) Text(p.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 10.dp, start = 2.dp, end = 2.dp))
         if (p.image.isNotEmpty()) {
             val img = rememberImg(p.image, 1080)
-            Box(Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 160.dp, max = 460.dp).clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerHigh)) {
-                if (img != null) Image(img, null, Modifier.fillMaxWidth(), contentScale = ContentScale.FillWidth)
+            val ratio = if (img != null && img.height > 0) (img.width.toFloat() / img.height).coerceIn(0.7f, 1.9f) else 1.2f
+            Box(Modifier.padding(top = 10.dp).fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerHigh)) {
+                if (img != null) Image(img, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -192,12 +202,12 @@ fun PostCard(p: Post, modifier: Modifier, onUser: (String) -> Unit, onLike: (Boo
 // ===================== Чаты =====================
 @Composable
 fun ChatsScreen(top: Dp, bottom: Dp, onOpen: (String) -> Unit) {
-    val dialogs = remember { mutableStateListOf<Dialog>() }
-    var loading by remember { mutableStateOf(true) }
+    val dialogs = ChatsStore.dialogs
+    var loading by remember { mutableStateOf(!ChatsStore.loaded) }
     var q by remember { mutableStateOf("") }
     val found = remember { mutableStateListOf<String>() }
     val scope = rememberCoroutineScope()
-    suspend fun reload() { try { val l = Repo.dialogs(); dialogs.clear(); dialogs.addAll(l) } catch (_: Exception) {}; loading = false }
+    suspend fun reload() { try { val l = Repo.dialogs(); dialogs.clear(); dialogs.addAll(l); ChatsStore.loaded = true } catch (_: Exception) {}; loading = false }
     LaunchedEffect(Unit) { reload() }
     LaunchedEffect(Unit) { SkyApp.incoming.collect { reload() } }
     LaunchedEffect(q) { kotlinx.coroutines.delay(300); found.clear(); if (q.length >= 2) try { found.addAll(Repo.search(q).filter { it != Net.me }) } catch (_: Exception) {} }
@@ -223,7 +233,7 @@ fun ChatsScreen(top: Dp, bottom: Dp, onOpen: (String) -> Unit) {
         itemsIndexed(dialogs, key = { _, d -> d.peer }) { i, d ->
             val first = i == 0; val last = i == dialogs.lastIndex
             val shape = RoundedCornerShape(topStart = if (first) 28.dp else 8.dp, topEnd = if (first) 28.dp else 8.dp, bottomStart = if (last) 28.dp else 8.dp, bottomEnd = if (last) 28.dp else 8.dp)
-            Row(Modifier.stagger(i).animateItem().fillMaxWidth().clip(shape).background(cs.surfaceContainerLow).clickable { onOpen(d.peer) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.stagger(i, "d" + d.peer).animateItem().fillMaxWidth().clip(shape).background(cs.surfaceContainerLow).clickable { onOpen(d.peer) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(d.peer, Repo.avatarOf(d.peer), 52.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -248,6 +258,8 @@ fun ChatsScreen(top: Dp, bottom: Dp, onOpen: (String) -> Unit) {
 @Composable
 fun ChatScreen(peer: String, onBack: () -> Unit) {
     val msgs = remember(peer) { mutableStateListOf<Msg>() }
+    val old = remember(peer) { HashSet<String>() }
+    var avatarTick by remember { mutableStateOf(0) }
     var text by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
@@ -256,7 +268,8 @@ fun ChatScreen(peer: String, onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     LaunchedEffect(peer) {
         SkyApp.openChat = peer; Msgs.clear(ctx, peer)
-        try { msgs.clear(); msgs.addAll(Repo.chat(peer)); Repo.markRead(peer) } catch (_: Exception) {}
+        try { msgs.clear(); val l = Repo.chat(peer); l.forEach { old.add(it.id) }; msgs.addAll(l); Repo.markRead(peer) } catch (_: Exception) {}
+        if (Repo.avatarOf(peer) == null) try { Repo.user(peer); avatarTick++ } catch (_: Exception) {}
         loading = false
     }
     androidx.compose.runtime.DisposableEffect(peer) { onDispose { if (SkyApp.openChat == peer) SkyApp.openChat = null } }
@@ -269,18 +282,18 @@ fun ChatScreen(peer: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(cs.surface).imePadding()) {
         Row(Modifier.fillMaxWidth().background(cs.surfaceContainer).statusBarsPadding().padding(horizontal = 6.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             MorphIcon(onBack, size = 44.dp, container = Color.Transparent, content = cs.onSurface) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Назад") }
-            Avatar(peer, Repo.avatarOf(peer), 40.dp)
+            key(avatarTick) { Avatar(peer, Repo.avatarOf(peer), 40.dp) }
             Spacer(Modifier.width(10.dp))
             Text("@$peer", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MorphIcon({ Calls.start(peer, false); ctx.startActivity(Intent(ctx, sky.friends.app.CallActivity::class.java)) }, size = 44.dp, container = cs.secondaryContainer) { Icon(Icons.Rounded.Call, "Позвонить") }
+            MorphIcon({ sky.friends.app.CallActivity.call(ctx, peer, false) }, size = 44.dp, container = cs.secondaryContainer) { Icon(Icons.Rounded.Call, "Позвонить") }
             Spacer(Modifier.width(6.dp))
-            MorphIcon({ Calls.start(peer, true); ctx.startActivity(Intent(ctx, sky.friends.app.CallActivity::class.java)) }, size = 44.dp, container = cs.secondaryContainer) { Icon(Icons.Rounded.Videocam, "Видеозвонок") }
+            MorphIcon({ sky.friends.app.CallActivity.call(ctx, peer, true) }, size = 44.dp, container = cs.secondaryContainer) { Icon(Icons.Rounded.Videocam, "Видеозвонок") }
             Spacer(Modifier.width(6.dp))
         }
         Box(Modifier.weight(1f)) {
             if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
             LazyColumn(state = list, reverseLayout = true, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(msgs, key = { it.id }) { m -> Bubble(m, Modifier.animateItem()) }
+                items(msgs, key = { it.id }) { m -> Bubble(m, Modifier.animateItem(), animate = !old.contains(m.id)) }
             }
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(10.dp), verticalAlignment = Alignment.Bottom) {
@@ -295,7 +308,7 @@ fun ChatScreen(peer: String, onBack: () -> Unit) {
                 val t = text.trim(); if (t.isEmpty()) return@MorphIcon
                 text = ""
                 scope.launch {
-                    try { Repo.send(peer, t)?.let { msgs.add(0, it); list.animateScrollToItem(0) } } catch (e: Exception) { text = t }
+                    try { Repo.send(peer, t)?.let { msgs.add(0, it); list.animateScrollToItem(0); ChatsStore.loaded = false } } catch (e: Exception) { text = t }
                 }
             }, size = 56.dp, container = if (can) cs.primary else cs.surfaceContainerHighest, content = if (can) cs.onPrimary else cs.onSurfaceVariant,
                 modifier = Modifier.graphicsLayer { scaleX = sc; scaleY = sc }) { Icon(Icons.AutoMirrored.Rounded.Send, "Отправить") }
@@ -304,10 +317,10 @@ fun ChatScreen(peer: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun Bubble(m: Msg, modifier: Modifier) {
+fun Bubble(m: Msg, modifier: Modifier, animate: Boolean = true) {
     val mine = m.from == Net.me
     val cs = MaterialTheme.colorScheme
-    var shown by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(!animate) }
     LaunchedEffect(Unit) { shown = true }
     val p by animateFloatAsState(if (shown) 1f else 0f, Motion.fastSpatial(), label = "b")
     Box(modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -385,7 +398,7 @@ fun ProfileScreen(top: Dp, bottom: Dp, onLogout: () -> Unit) {
         }
         item {
             Spacer(Modifier.height(12.dp))
-            MorphButton({ SkyService.stop(ctx); Net.logout(); onLogout() }, Modifier.fillMaxWidth().stagger(6), container = cs.errorContainer, content = cs.onErrorContainer) {
+            MorphButton({ SkyService.stop(ctx); Net.logout(); FeedStore.posts.clear(); FeedStore.page = 0; FeedStore.end = false; FeedStore.listIndex = 0; FeedStore.listOffset = 0; ChatsStore.dialogs.clear(); ChatsStore.loaded = false; onLogout() }, Modifier.fillMaxWidth().stagger(6), container = cs.errorContainer, content = cs.onErrorContainer) {
                 Icon(Icons.AutoMirrored.Rounded.Logout, null); Spacer(Modifier.width(8.dp)); Text("Выйти из аккаунта")
             }
         }
