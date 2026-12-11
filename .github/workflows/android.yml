@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, android-native]
     paths:
       - "android/**"
       - ".github/workflows/android.yml"
@@ -28,7 +28,7 @@ jobs:
 
       - name: Build signed APK
         working-directory: android
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
 
       - name: Rename APK
         run: |
@@ -36,7 +36,15 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk out/FriendsSky.apk
           ls -la out
 
+      - name: Upload test build
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: FriendsSky-test
+          path: out/FriendsSky.apk
+
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ github.run_number }}
