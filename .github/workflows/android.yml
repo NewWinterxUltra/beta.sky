@@ -1,4 +1,4 @@
-name: Android APK
+name: Friends.Sky
 
 on:
   push:
@@ -22,12 +22,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: android-actions/setup-android@v3
+
+      # AGP 8.13 требует Gradle 8.13+
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.14.3"
 
       - name: Build signed APK
         working-directory: android
+        env:
+          FS_STORE_PASSWORD: ${{ secrets.FS_STORE_PASSWORD }}
+          FS_KEY_PASSWORD: ${{ secrets.FS_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
 
       - name: Rename APK
@@ -40,10 +46,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ github.run_number }}
-          name: Friends.Sky для Android · v1.0.${{ github.run_number }}
+          name: Friends.Sky для Android · v2.0.${{ github.run_number }}
           body: |
-            Скачай **FriendsSky.apk** ниже и открой его на телефоне.
-            Если Android спросит — разреши установку из этого источника (браузера или «Файлов»).
-            Новые версии ставятся поверх старой, аккаунт и настройки сохраняются.
+            Нативное приложение Friends.Sky на Jetpack Compose (Material 3 Expressive).
+            Скачай **FriendsSky.apk** ниже и открой его на телефоне — ставится поверх старой версии.
           files: out/FriendsSky.apk
           make_latest: true
