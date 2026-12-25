@@ -1,4 +1,4 @@
-name: Friends.Sky
+name: Android APK
 
 on:
   push:
@@ -21,8 +21,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-
-      - uses: android-actions/setup-android@v3
 
       # AGP 8.13 требует Gradle 8.13+
       - uses: gradle/actions/setup-gradle@v4
