@@ -118,7 +118,7 @@ class FeedViewModel : ViewModel() {
 
     init { reload(initial = true) }
 
-    fun setFilter(f: FeedFilter) {
+    fun selectFilter(f: FeedFilter) {
         if (f == filter) return
         if ((f == FeedFilter.Following || f == FeedFilter.Mine) && !api.signedIn) {
             Sky.toast("Войди, чтобы видеть эту ленту"); return
@@ -357,7 +357,7 @@ fun FeedScreen(app: AppViewModel) {
                             val selected = vm.filter == f
                             FilterChip(
                                 selected = selected,
-                                onClick = { vm.setFilter(f) },
+                                onClick = { vm.selectFilter(f) },
                                 label = { Text(f.label) },
                                 leadingIcon = if (selected) {
                                     { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
