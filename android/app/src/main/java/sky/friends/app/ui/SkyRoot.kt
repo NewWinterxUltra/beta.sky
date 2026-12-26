@@ -63,6 +63,15 @@ import sky.friends.app.ui.screens.ComposeSheet
 import sky.friends.app.ui.screens.FeedScreen
 import sky.friends.app.ui.screens.NotificationsScreen
 import sky.friends.app.ui.screens.PostScreen
+import sky.friends.app.ui.screens.JoinGroupDialog
+import sky.friends.app.ui.screens.AdminScreen
+import sky.friends.app.ui.screens.ShopScreen
+import sky.friends.app.ui.screens.WalletScreen
+import sky.friends.app.ui.screens.SavedScreen
+import sky.friends.app.ui.screens.VideoPlayerScreen
+import sky.friends.app.ui.screens.SpaceChatScreen
+import sky.friends.app.ui.screens.MemesScreen
+import sky.friends.app.ui.screens.MomentsScreen
 import sky.friends.app.ui.screens.ProfileScreen
 
 @Composable
@@ -124,6 +133,13 @@ private fun MainScreen(app: AppViewModel) {
                 is Route.PostDetail -> PostScreen(app, route.id, onBack = { app.pop() })
                 is Route.Chat -> ChatScreen(app, route.peer, onBack = { app.pop() })
                 is Route.UserProfile -> ProfileScreen(app, route.username, onBack = { app.pop() })
+                is Route.SpaceChat -> SpaceChatScreen(app, route.space, onBack = { app.pop() })
+                is Route.VideoPlayer -> VideoPlayerScreen(app, route.id, onBack = { app.pop() })
+                Route.Notifications -> NotificationsScreen(app, onBack = { app.pop() })
+                Route.Saved -> SavedScreen(app, onBack = { app.pop() })
+                Route.Wallet -> WalletScreen(app, onBack = { app.pop() })
+                Route.Shop -> ShopScreen(app, onBack = { app.pop() })
+                Route.Admin -> AdminScreen(app, onBack = { app.pop() })
             }
         }
         SnackbarHost(
@@ -137,6 +153,15 @@ private fun MainScreen(app: AppViewModel) {
     }
 
     if (app.mustChangePassword) ChangePasswordDialog(app)
+
+    val join = app.pendingJoin
+    if (join != null) {
+        if (app.isGuest) {
+            LaunchedEffect(join) { Sky.toast("Войди, чтобы вступить в группу"); app.pendingJoin = null }
+        } else {
+            JoinGroupDialog(app, join)
+        }
+    }
 }
 
 @Composable
@@ -153,7 +178,6 @@ private fun Tabs(app: AppViewModel, onCompose: (Boolean) -> Unit) {
                 Tab.entries.forEach { t ->
                     val badge = when (t) {
                         Tab.Chats -> app.unreadMessages
-                        Tab.Activity -> app.unreadNotifications
                         else -> 0
                     }
                     val selected = app.tab == t
@@ -216,8 +240,9 @@ private fun Tabs(app: AppViewModel, onCompose: (Boolean) -> Unit) {
                 holder.SaveableStateProvider(tab.name) {
                     when (tab) {
                         Tab.Feed -> FeedScreen(app)
+                        Tab.Moments -> MomentsScreen(app)
+                        Tab.Memes -> MemesScreen(app)
                         Tab.Chats -> if (app.isGuest) GuestGate(app, "Чаты") else ChatsScreen(app)
-                        Tab.Activity -> if (app.isGuest) GuestGate(app, "Уведомления") else NotificationsScreen(app)
                         Tab.Profile -> if (app.isGuest) GuestGate(app, "Профиль") else ProfileScreen(app, null, onBack = null)
                     }
                 }

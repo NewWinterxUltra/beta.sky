@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -17,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ModeComment
@@ -111,12 +112,17 @@ private fun styleOf(kind: String): KindStyle = when (kind) {
 }
 
 @Composable
-fun NotificationsScreen(app: AppViewModel) {
+fun NotificationsScreen(app: AppViewModel, onBack: () -> Unit) {
     val vm: NotificationsViewModel = viewModel()
     var filter by rememberSaveable { mutableStateOf(0) }
     val cs = MaterialTheme.colorScheme
 
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(Unit) {
+        vm.load()
+        // как на сайте: открыл уведомления — они прочитаны
+        kotlinx.coroutines.delay(1500)
+        vm.markAllRead(app::clearNotificationBadge)
+    }
 
     val list = when (filter) {
         1 -> vm.items.filter { it.kind == "mention" || it.kind == "comment" }
@@ -125,10 +131,10 @@ fun NotificationsScreen(app: AppViewModel) {
     }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Уведомления") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад") } },
                 actions = {
                     if (vm.items.any { it.readAt == null }) {
                         TextButton(onClick = { vm.markAllRead(app::clearNotificationBadge) }) { Text("Прочитать все") }
@@ -172,7 +178,8 @@ fun NotificationsScreen(app: AppViewModel) {
                             when {
                                 n.kind == "follow" || n.refKind == "user" -> app.openProfile(n.actor)
                                 n.refKind == "post" && n.refId != null -> app.push(Route.PostDetail(n.refId))
-                                else -> Sky.toast("Видео и мемы пока открываются в веб-версии")
+                                n.refKind == "video" && n.refId != null -> app.push(Route.VideoPlayer(n.refId))
+                                else -> { app.stack.clear(); app.tab = sky.friends.app.ui.Tab.Memes }
                             }
                         },
                         shape = segmentShape(index, list.size),

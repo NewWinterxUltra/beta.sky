@@ -1,5 +1,6 @@
 package sky.friends.app
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleLink(intent)
         enableEdgeToEdge()
         setContent {
             val dark = when (app.themeMode) {
@@ -35,5 +37,16 @@ class MainActivity : ComponentActivity() {
                 SkyRoot(app)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleLink(intent)
+    }
+
+    /** Ссылка-приглашение в группу: https://newwinterxultra.github.io/beta.sky/#join=<токен> */
+    private fun handleLink(intent: Intent?) {
+        val fragment = intent?.data?.fragment ?: return
+        Regex("join=([A-Za-z0-9_-]+)").find(fragment)?.groupValues?.get(1)?.let { app.pendingJoin = it }
     }
 }

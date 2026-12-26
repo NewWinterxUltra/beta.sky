@@ -2,10 +2,14 @@ package sky.friends.app
 
 import android.app.Application
 import kotlinx.coroutines.flow.MutableSharedFlow
+import sky.friends.app.data.AdminApi
 import sky.friends.app.data.AuthRepository
+import sky.friends.app.data.ContentApi
 import sky.friends.app.data.SessionStore
 import sky.friends.app.data.SkyApi
+import sky.friends.app.data.SpacesApi
 import sky.friends.app.data.SupabaseClient
+import sky.friends.app.data.WalletApi
 
 /** Простой сервис-локатор: один клиент Supabase на всё приложение. */
 object Sky {
@@ -16,6 +20,14 @@ object Sky {
     lateinit var auth: AuthRepository
         private set
     lateinit var api: SkyApi
+        private set
+    lateinit var content: ContentApi
+        private set
+    lateinit var spaces: SpacesApi
+        private set
+    lateinit var wallet: WalletApi
+        private set
+    lateinit var admin: AdminApi
         private set
 
     /** Короткие сообщения для Snackbar из любого места. */
@@ -30,6 +42,10 @@ object Sky {
         client = SupabaseClient(store)
         auth = AuthRepository(client, store)
         api = SkyApi(client, store)
+        content = ContentApi(client, store)
+        spaces = SpacesApi(client, store)
+        wallet = WalletApi(client, store)
+        admin = AdminApi(client, store)
     }
 }
 

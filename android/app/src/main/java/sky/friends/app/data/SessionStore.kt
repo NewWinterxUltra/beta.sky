@@ -25,6 +25,11 @@ class SessionStore(context: Context) {
             write("profile", value?.let { SkyJson.encodeToString(it) })
         }
 
+    /** "admin" или null — из таблицы account_roles. */
+    var role: String?
+        get() = prefs.getString("role", null)
+        set(v) = prefs.edit().apply { if (v == null) remove("role") else putString("role", v) }.apply()
+
     var guest: Boolean
         get() = prefs.getBoolean("guest", false)
         set(v) = prefs.edit().putBoolean("guest", v).apply()
@@ -45,6 +50,7 @@ class SessionStore(context: Context) {
     fun clearAccount() {
         session = null
         profile = null
+        role = null
         guest = false
         mustChangePassword = false
     }

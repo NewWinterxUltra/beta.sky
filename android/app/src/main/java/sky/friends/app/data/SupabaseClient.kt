@@ -16,6 +16,7 @@ import okhttp3.Headers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
@@ -36,6 +37,12 @@ val SkyJson = Json {
 }
 
 class ApiException(val code: Int, val body: String) : Exception("HTTP $code: ${body.take(300)}") {
+    /** Текст ошибки сервера (например, из `raise exception` в SQL-функции). */
+    val serverMessage: String?
+        get() = runCatching {
+            SkyJson.parseToJsonElement(body).jsonObject["message"]?.jsonPrimitive?.contentOrNull
+        }.getOrNull()
+
     /** Код ошибки из JSON-ответа (PostgREST `code`, GoTrue `error_code`, edge function `error`). */
     val errorCode: String?
         get() = runCatching {
@@ -140,10 +147,31 @@ class SupabaseClient(private val store: SessionStore) {
         ).orThrow()
     }
 
+    /** Вызов SQL-функции: POST /rest/v1/rpc/<name>. */
+    suspend fun rpc(name: String, json: JsonElement): String =
+        authed(Request.Builder().url("$base/rest/v1/rpc/$name").post(body(json))).orThrow().body
+
     /* ---------- Edge Functions ---------- */
 
+    /** Без сессии пользователя (вход/регистрация). */
     suspend fun invokeFunction(name: String, json: JsonElement): HttpResult =
         call(Request.Builder().url("$base/functions/v1/$name").post(body(json)), null)
+
+    /** С токеном пользователя (модерация, блокировки). */
+    suspend fun invokeFunctionAuthed(name: String, json: JsonElement): HttpResult =
+        authed(Request.Builder().url("$base/functions/v1/$name").post(body(json)))
+
+    /* ---------- Storage ---------- */
+
+    /** Загружает файл в bucket `media` и возвращает публичную ссылку (как toStorage() на сайте). */
+    suspend fun upload(path: String, content: RequestBody): String {
+        authed(
+            Request.Builder().url("$base/storage/v1/object/media/$path").post(content)
+                .header("x-upsert", "false")
+                .header("cache-control", "3600")
+        ).orThrow()
+        return "$base/storage/v1/object/public/media/$path"
+    }
 
     /* ---------- GoTrue ---------- */
 

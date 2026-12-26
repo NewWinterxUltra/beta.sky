@@ -13,6 +13,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import sky.friends.app.data.SpaceKind
+import sky.friends.app.ui.components.ConnectedToggleGroup
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ListItem
@@ -88,8 +99,18 @@ class ChatsViewModel : ViewModel() {
 @Composable
 fun ChatsScreen(app: AppViewModel) {
     val vm: ChatsViewModel = viewModel()
+    val spacesVm: SpacesViewModel = viewModel()
     var query by rememberSaveable { mutableStateOf("") }
+    var segment by rememberSaveable { mutableIntStateOf(0) }
+    var addMenu by remember { mutableStateOf(false) }
+    var createKind by remember { mutableStateOf<SpaceKind?>(null) }
+    var joinByLink by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
+
+    LaunchedEffect(Unit) { spacesVm.load() }
+    LaunchedEffect(query, segment) {
+        if (segment == 2) { delay(300); spacesVm.search(query) }
+    }
 
     // как на сайте: список диалогов обновляется каждые 20 секунд
     LaunchedEffect(Unit) {
@@ -106,11 +127,34 @@ fun ChatsScreen(app: AppViewModel) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { TopAppBar(title = { Text("Чаты") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Чаты") },
+                actions = {
+                    Box {
+                        IconButton(onClick = { addMenu = true }) { Icon(Icons.Filled.Add, "Создать") }
+                        DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Новая группа") }, leadingIcon = { Icon(Icons.Filled.Groups, null) },
+                                onClick = { addMenu = false; createKind = SpaceKind.Group },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Новый канал") }, leadingIcon = { Icon(Icons.Filled.Campaign, null) },
+                                onClick = { addMenu = false; createKind = SpaceKind.Channel },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Вступить по ссылке") }, leadingIcon = { Icon(Icons.Filled.Link, null) },
+                                onClick = { addMenu = false; joinByLink = true },
+                            )
+                        }
+                    }
+                },
+            )
+        },
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = vm.refreshing,
-            onRefresh = { vm.refresh() },
+            onRefresh = { vm.refresh(); spacesVm.load() },
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             LazyColumn(
@@ -122,7 +166,15 @@ fun ChatsScreen(app: AppViewModel) {
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Найти чат или человека") },
+                        placeholder = {
+                            Text(
+                                when (segment) {
+                                    1 -> "Найти группу"
+                                    2 -> "Найти канал по тегу"
+                                    else -> "Найти чат или человека"
+                                }
+                            )
+                        },
                         leadingIcon = { Icon(Icons.Filled.Search, null) },
                         singleLine = true,
                         shape = CircleShape,
@@ -130,6 +182,15 @@ fun ChatsScreen(app: AppViewModel) {
                     )
                 }
 
+                item(key = "segments") {
+                    ConnectedToggleGroup(
+                        options = listOf("Личные", "Группы", "Каналы"),
+                        selected = segment,
+                        onSelect = { segment = it },
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                }
+                if (segment == 0) {
                 if (vm.loading && vm.conversations.isEmpty()) {
                     item(key = "loading") { Box(Modifier.fillMaxWidth().padding(48.dp)) { CenterLoading() } }
                 } else if (convs.isEmpty() && people.isEmpty()) {
@@ -201,7 +262,24 @@ fun ChatsScreen(app: AppViewModel) {
                         }
                     }
                 }
+                } else {
+                    spaceItems(
+                        kind = if (segment == 1) SpaceKind.Group else SpaceKind.Channel,
+                        vm = spacesVm,
+                        query = query,
+                        onOpen = { app.push(Route.SpaceChat(it)) },
+                    )
+                }
             }
         }
     }
+
+    createKind?.let { kind ->
+        CreateSpaceSheet(
+            kind = kind,
+            onCreated = { sp -> spacesVm.added(sp); app.push(Route.SpaceChat(sp)) },
+            onDismiss = { createKind = null },
+        )
+    }
+    if (joinByLink) JoinByLinkDialog(onToken = { app.pendingJoin = it }, onDismiss = { joinByLink = false })
 }

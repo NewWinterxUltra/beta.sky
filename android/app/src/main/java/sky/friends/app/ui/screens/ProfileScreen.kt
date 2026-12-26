@@ -1,6 +1,15 @@
 package sky.friends.app.ui.screens
 
 import android.os.Build
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import sky.friends.app.data.timeAgo
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,7 +21,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +64,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -116,6 +125,14 @@ class ProfileViewModel(val username: String) : ViewModel() {
         private set
     var following by mutableStateOf(false)
         private set
+    var videos by mutableStateOf<List<sky.friends.app.data.Video>>(emptyList())
+        private set
+    var gifts by mutableStateOf<List<sky.friends.app.data.Gift>>(emptyList())
+        private set
+    var badge by mutableStateOf<String?>(null)
+        private set
+    var blocked by mutableStateOf(false)
+        private set
     var loading by mutableStateOf(true)
         private set
     var followBusy by mutableStateOf(false)
@@ -137,6 +154,28 @@ class ProfileViewModel(val username: String) : ViewModel() {
             if (api.signedIn && username != api.me) following = username in api.following()
         }.onFailure { Sky.toast("Профиль не загрузился") }
         loading = false
+        videos = runCatching { Sky.content.userVideos(username) }.getOrDefault(emptyList())
+        gifts = Sky.wallet.userGifts(username)
+        badge = runCatching {
+            val st = Sky.wallet.style(username)
+            st?.badge?.let { code -> Sky.wallet.items().firstOrNull { it.code == code }?.emoji }
+        }.getOrNull()
+        if (api.signedIn && username != api.me) {
+            blocked = username in runCatching { Sky.content.blockList() }.getOrDefault(emptyList())
+        }
+    }
+
+    fun toggleBlock() = viewModelScope.launch {
+        val on = !blocked
+        runCatching { Sky.content.setBlocked(username, on) }
+            .onSuccess { blocked = on; Sky.toast(if (on) "@$username заблокирован" else "@$username разблокирован") }
+            .onFailure { Sky.toast("Не удалось изменить блокировку") }
+    }
+
+    fun sellGift(g: sky.friends.app.data.Gift) = viewModelScope.launch {
+        runCatching { Sky.wallet.sellGift(g.id) }
+            .onSuccess { v -> gifts = gifts - g; Sky.toast("Подарок обменян на ${tokens(v)}") }
+            .onFailure { Sky.toast(it.message ?: "Не удалось обменять") }
     }
 
     fun toggleFollow() {
@@ -222,6 +261,12 @@ fun ProfileScreen(app: AppViewModel, username: String?, onBack: (() -> Unit)?) {
     val context = LocalContext.current
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showEdit by rememberSaveable { mutableStateOf(false) }
+    var contentTab by rememberSaveable { mutableIntStateOf(0) }
+    var giftInfo by remember { mutableStateOf<sky.friends.app.data.Gift?>(null) }
+    var transferTo by remember { mutableStateOf<sky.friends.app.data.Wallet?>(null) }
+    var giveGift by remember { mutableStateOf(false) }
+    var confirmBlock by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val cs = MaterialTheme.colorScheme
     val profile = if (isMe) app.me ?: vm.profile else vm.profile
 
@@ -261,7 +306,10 @@ fun ProfileScreen(app: AppViewModel, username: String?, onBack: (() -> Unit)?) {
 
         item(key = "info") {
             Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("@$target", style = MaterialTheme.typography.headlineMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("@$target", style = MaterialTheme.typography.headlineMedium)
+                    vm.badge?.let { Spacer(Modifier.width(6.dp)); Text(it, style = MaterialTheme.typography.headlineSmall) }
+                }
                 profile?.bio?.takeIf { it.isNotBlank() }?.let {
                     Text(it, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -276,6 +324,24 @@ fun ProfileScreen(app: AppViewModel, username: String?, onBack: (() -> Unit)?) {
                 StatCard("постов", vm.stats?.posts, Modifier.weight(1f))
                 StatCard("подписчиков", vm.stats?.followers, Modifier.weight(1f))
                 StatCard("подписок", vm.stats?.following, Modifier.weight(1f))
+            }
+        }
+
+        if (vm.gifts.isNotEmpty()) {
+            item(key = "gifts") {
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Подарки", style = MaterialTheme.typography.titleMedium)
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(vm.gifts, key = { "gift-" + it.id }) { g ->
+                            Surface(
+                                onClick = { giftInfo = g },
+                                shape = MaterialShapes.Cookie9Sided.toShape(),
+                                color = cs.secondaryContainer,
+                                modifier = Modifier.size(60.dp),
+                            ) { Box(contentAlignment = Alignment.Center) { Text(g.emoji ?: "\uD83C\uDF81", style = MaterialTheme.typography.headlineSmall) } }
+                        }
+                    }
+                }
             }
         }
 
@@ -308,11 +374,92 @@ fun ProfileScreen(app: AppViewModel, username: String?, onBack: (() -> Unit)?) {
             }
         }
 
-        item(key = "posts-title") {
-            Text("Публикации", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 20.dp, top = 8.dp))
+        if (!isMe && !app.isGuest) {
+            item(key = "more-actions") {
+                Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { giveGift = true }, modifier = Modifier.weight(1f)) { Text("\uD83C\uDF81 Подарить") }
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            runCatching { Sky.wallet.myWallets().firstOrNull() }.getOrNull()
+                                ?.let { transferTo = it } ?: Sky.toast("Кошелёк недоступен")
+                        }
+                    }, modifier = Modifier.weight(1f)) { Text("Перевести") }
+                    OutlinedButton(onClick = { if (vm.blocked) vm.toggleBlock() else confirmBlock = true }, modifier = Modifier.weight(1f)) {
+                        Text(if (vm.blocked) "Разблок." else "Блок.")
+                    }
+                }
+            }
         }
 
-        when {
+        if (isMe) {
+            item(key = "sections") {
+                val sections = buildList<Triple<String, String, Route>> {
+                    add(Triple("Сохранённые", "Видео, посты и мемы на потом", Route.Saved))
+                    add(Triple("Кошелёк SkyToken", "Баланс, переводы и розыгрыши", Route.Wallet))
+                    add(Triple("Магазин", "Рамки, значки, цвета ника и подарки", Route.Shop))
+                    add(Triple("Уведомления", "Лайки, комментарии, подписки", Route.Notifications))
+                    if (app.isAdmin) add(Triple("Админ-панель", "Жалобы, модерация, сводка", Route.Admin))
+                }
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    sections.forEachIndexed { i, (title, sub, route) ->
+                        Surface(onClick = { app.push(route) }, shape = sky.friends.app.ui.components.segmentShape(i, sections.size), color = cs.surfaceContainer) {
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                leadingContent = {
+                                    Icon(
+                                        when (route) {
+                                            Route.Saved -> Icons.Filled.Bookmarks
+                                            Route.Wallet -> Icons.Filled.AccountBalanceWallet
+                                            Route.Shop -> Icons.Filled.ShoppingBag
+                                            Route.Notifications -> Icons.Filled.Notifications
+                                            else -> Icons.Filled.Shield
+                                        }, null, tint = cs.primary,
+                                    )
+                                },
+                                headlineContent = { Text(title) },
+                                supportingContent = { Text(sub) },
+                                trailingContent = {
+                                    if (route == Route.Notifications && app.unreadNotifications > 0) {
+                                        androidx.compose.material3.Badge { Text("${app.unreadNotifications}") }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item(key = "posts-title") {
+            ConnectedToggleGroup(
+                options = listOf("Публикации", "Видео · ${vm.videos.size}"),
+                selected = contentTab, onSelect = { contentTab = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+
+        if (contentTab == 1) {
+            if (vm.videos.isEmpty()) item(key = "v-empty") {
+                EmptyState(Icons.Filled.ViewAgenda, "Пока нет видео", if (isMe) "Загрузи первое в net.moments!" else "Здесь появятся видео @$target.")
+            } else items(vm.videos, key = { "v-" + it.id }) { v ->
+                Surface(
+                    onClick = { app.push(Route.VideoPlayer(v.id)) },
+                    shape = MaterialTheme.shapes.extraLarge, color = cs.surfaceContainerLow,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(width = 120.dp, height = 68.dp).clip(MaterialTheme.shapes.medium).background(Color.Black)) {
+                            sky.friends.app.ui.components.RemoteImage(v.thumb, Modifier.fillMaxSize(), maxSize = 480)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(v.title?.takeIf { it.isNotBlank() } ?: "Без названия", style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                            Text("${v.views} просмотров", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        } else when {
             vm.loading && vm.posts.isEmpty() -> item(key = "loading") { Box(Modifier.fillMaxWidth().height(200.dp)) { CenterLoading() } }
             vm.posts.isEmpty() -> item(key = "empty") {
                 EmptyState(Icons.Filled.ViewAgenda, "Пока нет публикаций", if (isMe) "Расскажи о чём-нибудь в ленте!" else "Здесь появятся посты @$target.")
@@ -336,6 +483,39 @@ fun ProfileScreen(app: AppViewModel, username: String?, onBack: (() -> Unit)?) {
     }
 
     if (showSettings) SettingsSheet(app, onDismiss = { showSettings = false })
+    giftInfo?.let { g ->
+        AlertDialog(
+            onDismissRequest = { giftInfo = null },
+            icon = { Text(g.emoji ?: "\uD83C\uDF81", style = MaterialTheme.typography.displaySmall) },
+            title = { Text(g.name) },
+            text = {
+                Text(
+                    listOfNotNull(
+                        if (g.from != null) "От @${g.from}" else "Анонимный подарок",
+                        g.message?.takeIf { it.isNotBlank() }?.let { "«$it»" },
+                        timeAgo(g.createdAt),
+                    ).joinToString("\n")
+                )
+            },
+            confirmButton = {
+                val sell = g.sell
+                if (isMe && sell != null) {
+                    Button(onClick = { giftInfo = null; vm.sellGift(g) }) { Text("Обменять на ${tokens(sell)}") }
+                } else {
+                    TextButton(onClick = { giftInfo = null }) { Text("Закрыть") }
+                }
+            },
+            dismissButton = { if (isMe && g.sell != null) TextButton(onClick = { giftInfo = null }) { Text("Оставить") } },
+        )
+    }
+    transferTo?.let { w -> TransferSheet(w, onDone = {}, onDismiss = { transferTo = null }, initialTo = target) }
+    if (giveGift) GiveGiftDialog(target, onShop = { giveGift = false; app.push(Route.Shop) }, onDismiss = { giveGift = false })
+    if (confirmBlock) {
+        sky.friends.app.ui.components.ConfirmDialog(
+            "Заблокировать @$target?", "Его публикации пропадут из ленты, а он не сможет писать тебе.", "Заблокировать",
+            onConfirm = { vm.toggleBlock() }, onDismiss = { confirmBlock = false },
+        )
+    }
     if (showEdit && isMe) {
         EditProfileSheet(
             app = app,
@@ -416,7 +596,7 @@ private fun SettingsSheet(app: AppViewModel, onDismiss: () -> Unit) {
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                     headlineContent = { Text("Веб-версия") },
-                    supportingContent = { Text("net.moments, мемы, звонки, группы, кошелёк") },
+                    supportingContent = { Text("Звонки и всё остальное — на сайте Friends.Sky") },
                 )
             }
             Surface(
@@ -532,4 +712,57 @@ private fun EditProfileSheet(app: AppViewModel, onSaved: (Profile) -> Unit, onDi
             }
         }
     }
+}
+
+
+/** Подарить подарок из запаса (покупаются в магазине). */
+@Composable
+private fun GiveGiftDialog(to: String, onShop: () -> Unit, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var stock by remember { mutableStateOf<List<sky.friends.app.data.StockGift>?>(null) }
+    var message by remember { mutableStateOf("") }
+    var anon by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { stock = runCatching { Sky.wallet.myGiftStock() }.getOrDefault(emptyList()) }
+    val list = stock
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Подарок для @$to") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    list == null -> LoadingIndicator()
+                    list.isEmpty() -> Text("В запасе нет подарков. Купи подарок в магазине — потом его можно подарить.")
+                    else -> {
+                        OutlinedTextField(value = message, onValueChange = { message = it.take(120) }, label = { Text("Пожелание") })
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = anon, onCheckedChange = { anon = it })
+                            Text("Анонимно")
+                        }
+                        list.forEach { g ->
+                            Surface(
+                                onClick = {
+                                    scope.launch {
+                                        runCatching { Sky.wallet.giveGift(g.id, to, message, anon) }
+                                            .onSuccess { Sky.toast("Подарок отправлен \uD83C\uDF81"); onDismiss() }
+                                            .onFailure { Sky.toast(it.message ?: "Не удалось подарить") }
+                                    }
+                                },
+                                shape = MaterialTheme.shapes.large,
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(g.emoji ?: "\uD83C\uDF81", style = MaterialTheme.typography.headlineSmall)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(g.name, Modifier.weight(1f))
+                                    Text("Подарить", color = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onShop) { Text("В магазин") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Закрыть") } },
+    )
 }

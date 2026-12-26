@@ -62,6 +62,7 @@ class AuthRepository(private val client: SupabaseClient, private val store: Sess
         }
         val fresh = runCatching { loadOwnProfile(profile.username) }.getOrNull()
         if (fresh != null) store.profile = fresh
+        loadRole()
         return StartupState.SignedIn(fresh ?: profile)
     }
 
@@ -158,6 +159,7 @@ class AuthRepository(private val client: SupabaseClient, private val store: Sess
         store.profile = profile
         store.guest = false
         store.mustChangePassword = step.mustChangePassword
+        loadRole()
         return profile
     }
 
@@ -205,6 +207,19 @@ class AuthRepository(private val client: SupabaseClient, private val store: Sess
             "users?select=id,username,bio,avatar,created_at&username=ilike.${enc(username)}&limit=1"
         )
         return SkyJson.decodeFromString<List<Profile>>(json).firstOrNull()
+    }
+
+    @kotlinx.serialization.Serializable
+    private data class RoleRow(val role: String? = null)
+
+    private suspend fun loadRole() {
+        val uid = store.session?.user?.id ?: return
+        runCatching {
+            val rows = SkyJson.decodeFromString<List<RoleRow>>(
+                client.get("account_roles?select=role&auth_user_id=eq.${enc(uid)}&limit=1")
+            )
+            store.role = rows.firstOrNull()?.role
+        }
     }
 
     private fun isEmail(s: String) = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(s)

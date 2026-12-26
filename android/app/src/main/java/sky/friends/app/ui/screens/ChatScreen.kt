@@ -29,7 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.WavingHand
+import androidx.compose.material.icons.filled.EmojiPeople
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -170,7 +170,7 @@ fun ChatScreen(app: AppViewModel, peer: String, onBack: () -> Unit) {
         when {
             vm.loading && vm.messages.isEmpty() -> CenterLoading(Modifier.padding(padding))
             vm.messages.isEmpty() -> EmptyState(
-                Icons.Filled.WavingHand, "Начни переписку", "Напиши @$peer первым — сообщение придёт сразу.",
+                Icons.Filled.EmojiPeople, "Начни переписку", "Напиши @$peer первым — сообщение придёт сразу.",
                 Modifier.padding(padding),
             )
             else -> LazyColumn(

@@ -17,6 +17,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
@@ -68,6 +76,10 @@ fun ComposeSheet(app: AppViewModel, startWithPhoto: Boolean, onDismiss: () -> Un
     var image by remember { mutableStateOf<String?>(null) }
     var preparing by remember { mutableStateOf(false) }
     var publishing by remember { mutableStateOf(false) }
+    var pollOn by remember { mutableStateOf(false) }
+    var question by remember { mutableStateOf("") }
+    val options = remember { mutableStateListOf("", "") }
+    val pollValid = !pollOn || (question.isNotBlank() && options.count { it.isNotBlank() } >= 2)
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -87,9 +99,19 @@ fun ComposeSheet(app: AppViewModel, startWithPhoto: Boolean, onDismiss: () -> Un
     fun publish() {
         scope.launch {
             publishing = true
-            runCatching { Sky.api.createPost(text.trim(), image) }
-                .onSuccess { post ->
-                    feed.published(post)
+            runCatching {
+                val post = Sky.api.createPost(text.trim().ifEmpty { if (pollOn) "\uD83D\uDCCA " + question.trim() else "" }, image)
+                var poll: sky.friends.app.data.PollUi? = null
+                if (pollOn) {
+                    runCatching {
+                        Sky.content.createPoll(post.id, question.trim(), options.map { it.trim() }.filter { it.isNotEmpty() }.take(6))
+                        poll = Sky.content.pollsForPosts(listOf(post.id))[post.id]
+                    }.onFailure { Sky.toast("Пост опубликован, но опрос не создался") }
+                }
+                post to poll
+            }
+                .onSuccess { (post, poll) ->
+                    feed.published(post, poll)
                     Sky.toast("Опубликовано")
                     close()
                 }
@@ -100,13 +122,15 @@ fun ComposeSheet(app: AppViewModel, startWithPhoto: Boolean, onDismiss: () -> Un
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp).imePadding()
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp).padding(bottom = 16.dp).imePadding()
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Новая публикация", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 Button(
                     onClick = ::publish,
-                    enabled = !publishing && !preparing && (text.isNotBlank() || image != null) && text.length <= MAX_POST,
+                    enabled = !publishing && !preparing && pollValid &&
+                        (text.isNotBlank() || image != null || pollOn) && text.length <= MAX_POST,
                 ) { Text("Опубликовать") }
             }
 
@@ -141,9 +165,32 @@ fun ComposeSheet(app: AppViewModel, startWithPhoto: Boolean, onDismiss: () -> Un
                 }
             }
 
+            AnimatedVisibility(pollOn) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = question, onValueChange = { question = it.take(200) },
+                        label = { Text("Вопрос опроса") }, singleLine = true,
+                        shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
+                    )
+                    options.forEachIndexed { i, value ->
+                        OutlinedTextField(
+                            value = value, onValueChange = { options[i] = it.take(80) },
+                            label = { Text("Вариант ${i + 1}" + if (i > 1) " (необязательно)" else "") }, singleLine = true,
+                            shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (options.size < 6) {
+                        TextButton(onClick = { options.add("") }) { Text("+ Добавить вариант") }
+                    }
+                }
+            }
+
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = pickPhoto) { Icon(Icons.Filled.AddPhotoAlternate, "Добавить фото", tint = cs.primary) }
+                IconToggleButton(checked = pollOn, onCheckedChange = { pollOn = it }) {
+                    Icon(Icons.Filled.Poll, "Опрос", tint = if (pollOn) cs.tertiary else cs.primary)
+                }
                 Spacer(Modifier.weight(1f))
                 val remaining = MAX_POST - text.length
                 CircularWavyProgressIndicator(

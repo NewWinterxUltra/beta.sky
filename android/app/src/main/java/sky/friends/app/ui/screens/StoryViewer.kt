@@ -46,6 +46,7 @@ import sky.friends.app.data.StoryGroup
 import sky.friends.app.data.timeAgo
 import sky.friends.app.ui.components.Avatar
 import sky.friends.app.ui.components.RemoteImage
+import sky.friends.app.ui.components.SkyVideoPlayer
 import sky.friends.app.ui.components.openSite
 
 @Composable
@@ -82,9 +83,10 @@ fun StoryViewer(
         }
     }
 
+    val isVideo = story.kind == "video" && !story.url.isNullOrBlank()
     LaunchedEffect(g, i) {
         progress.snapTo(0f)
-        progress.animateTo(1f, tween(5_000, easing = LinearEasing))
+        progress.animateTo(1f, tween(if (isVideo) 15_000 else 5_000, easing = LinearEasing))
         next()
     }
 
@@ -93,8 +95,10 @@ fun StoryViewer(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            val hasImage = !story.image.isNullOrBlank()
-            if (hasImage) {
+            val hasImage = !isVideo && !story.image.isNullOrBlank()
+            if (isVideo) {
+                SkyVideoPlayer(url = story.url.orEmpty(), playing = true, loop = false, fill = false, modifier = Modifier.fillMaxSize())
+            } else if (hasImage) {
                 RemoteImage(story.image, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             } else {
                 Column(
@@ -107,10 +111,6 @@ fun StoryViewer(
                         style = MaterialTheme.typography.headlineMedium,
                         color = Color.White, textAlign = TextAlign.Center,
                     )
-                    if (!story.url.isNullOrBlank()) {
-                        Spacer(Modifier.padding(8.dp))
-                        FilledTonalButton(onClick = { openSite(context) }) { Text("Видео — открыть на сайте") }
-                    }
                 }
             }
 
@@ -151,7 +151,7 @@ fun StoryViewer(
                 }
             }
 
-            if (hasImage && !story.caption.isNullOrBlank()) {
+            if ((hasImage || isVideo) && !story.caption.isNullOrBlank()) {
                 Text(
                     story.caption,
                     color = Color.White,

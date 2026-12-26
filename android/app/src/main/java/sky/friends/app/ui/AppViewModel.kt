@@ -3,11 +3,13 @@ package sky.friends.app.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import sky.friends.app.Sky
 import sky.friends.app.data.Profile
+import sky.friends.app.data.Space
 import sky.friends.app.data.StartupState
 
 sealed interface AppState {
@@ -34,12 +37,20 @@ sealed interface Route {
     data class PostDetail(val id: String) : Route
     data class Chat(val peer: String) : Route
     data class UserProfile(val username: String) : Route
+    data class SpaceChat(val space: Space) : Route
+    data class VideoPlayer(val id: String) : Route
+    data object Notifications : Route
+    data object Saved : Route
+    data object Wallet : Route
+    data object Shop : Route
+    data object Admin : Route
 }
 
 enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     Feed("Лента", Icons.Outlined.Home, Icons.Filled.Home),
+    Moments("Моменты", Icons.Outlined.PlayCircle, Icons.Filled.PlayCircle),
+    Memes("Мемы", Icons.Outlined.EmojiEmotions, Icons.Filled.EmojiEmotions),
     Chats("Чаты", Icons.Outlined.ChatBubbleOutline, Icons.Filled.ChatBubble),
-    Activity("События", Icons.Outlined.Notifications, Icons.Filled.Notifications),
     Profile("Профиль", Icons.Outlined.Person, Icons.Filled.Person),
 }
 
@@ -62,7 +73,11 @@ class AppViewModel : ViewModel() {
     var mustChangePassword by mutableStateOf(false)
         private set
 
+    /** Токен приглашения в группу из ссылки …#join=<токен>. */
+    var pendingJoin by mutableStateOf<String?>(null)
+
     val isGuest: Boolean get() = state is AppState.Guest
+    val isAdmin: Boolean get() = state is AppState.SignedIn && Sky.admin.isAdmin
     val me: Profile? get() = (state as? AppState.SignedIn)?.profile
 
     init {

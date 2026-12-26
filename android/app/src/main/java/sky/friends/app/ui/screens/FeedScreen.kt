@@ -1,6 +1,22 @@
 package sky.friends.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import sky.friends.app.data.timeAgo
+import sky.friends.app.ui.components.ConfirmDialog
+import sky.friends.app.ui.components.ConnectedToggleGroup
+import sky.friends.app.ui.components.ReportDialog
+import sky.friends.app.ui.components.segmentShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +88,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import sky.friends.app.Sky
+import sky.friends.app.data.AuthError
 import sky.friends.app.data.FeedFilter
+import sky.friends.app.data.NewsItem
+import sky.friends.app.data.PollUi
+import sky.friends.app.data.TagRow
 import sky.friends.app.data.Post
 import sky.friends.app.data.PostUi
 import sky.friends.app.data.SkyApi
@@ -109,6 +129,24 @@ class FeedViewModel : ViewModel() {
     var error by mutableStateOf<String?>(null)
         private set
 
+    var polls by mutableStateOf<Map<String, PollUi>>(emptyMap())
+        private set
+    var views by mutableStateOf<Map<String, Long>>(emptyMap())
+        private set
+    var tags by mutableStateOf<List<TagRow>>(emptyList())
+        private set
+
+    /** 0 — публикации, 1 — новости BBC */
+    var section by mutableStateOf(0)
+        private set
+    var news by mutableStateOf<List<NewsItem>>(emptyList())
+        private set
+    var newsLoading by mutableStateOf(false)
+        private set
+    var newsEnd by mutableStateOf(false)
+        private set
+
+    private var blocked = emptySet<String>()
     private var page = 0
     private var likes = emptySet<String>()
     private var reposts = emptySet<String>()
@@ -143,7 +181,9 @@ class FeedViewModel : ViewModel() {
                     reposts = runCatching { api.repostedPostIds() }.getOrDefault(reposts)
                     saves = runCatching { api.savedPostIds() }.getOrDefault(saves)
                     following = runCatching { api.following() }.getOrDefault(following)
+                    blocked = runCatching { Sky.content.blockList().toSet() }.getOrDefault(blocked)
                 }
+                tags = Sky.content.trendingTags()
                 stories = runCatching { api.stories() }.getOrDefault(stories)
                 page = 0
                 endReached = false
@@ -180,10 +220,15 @@ class FeedViewModel : ViewModel() {
         if (filter == FeedFilter.Following && following.isEmpty()) {
             endReached = true; return emptyList()
         }
-        val rows = api.feed(filter, page, following, query.takeIf { it.isNotBlank() })
-        endReached = rows.size < SkyApi.PAGE
+        val all = api.feed(filter, page, following, query.takeIf { it.isNotBlank() })
+        endReached = all.size < SkyApi.PAGE
         page++
-        val counts = runCatching { api.commentCounts(rows.map { it.id }) }.getOrDefault(emptyMap())
+        val rows = all.filter { it.author !in blocked }
+        val ids = rows.map { it.id }
+        val counts = runCatching { api.commentCounts(ids) }.getOrDefault(emptyMap())
+        polls = polls + runCatching { Sky.content.pollsForPosts(ids) }.getOrDefault(emptyMap())
+        views = views + Sky.content.viewCounts(ids)
+        viewModelScope.launch { Sky.content.registerPostViews(ids) }
         return rows.map { toUi(it, counts[it.id] ?: 0) }
     }
 
@@ -266,9 +311,73 @@ class FeedViewModel : ViewModel() {
         }
     }
 
+    fun vote(postId: String, option: Int) {
+        if (needLogin()) return
+        val cur = polls[postId] ?: return
+        if (cur.my == option) return
+        val counts = cur.poll.counts.toMutableList()
+        while (counts.size < cur.poll.options.size) counts.add(0)
+        cur.my?.let { counts[it] = (counts[it] - 1).coerceAtLeast(0) }
+        counts[option] = counts[option] + 1
+        polls = polls + (postId to PollUi(cur.poll.copy(counts = counts), option))
+        viewModelScope.launch {
+            runCatching { Sky.content.vote(cur.poll.id, option, cur.my) }
+                .onFailure { polls = polls + (postId to cur); Sky.toast("Голос не засчитался") }
+        }
+    }
+
+    fun report(postId: String, reason: String) = viewModelScope.launch {
+        runCatching { Sky.content.report(postId, reason) }
+            .onSuccess { Sky.toast("Жалоба отправлена модераторам") }
+            .onFailure { Sky.toast(it.message?.takeIf { m -> m.length < 90 } ?: "Не удалось отправить жалобу") }
+    }
+
+    fun block(username: String) = viewModelScope.launch {
+        runCatching { Sky.content.setBlocked(username, true) }
+            .onSuccess {
+                blocked = blocked + username
+                posts = posts.filterNot { it.post.author == username }
+                Sky.toast("@$username заблокирован")
+            }
+            .onFailure { Sky.toast("Не удалось заблокировать") }
+    }
+
+    fun boost(postId: String) = viewModelScope.launch {
+        runCatching {
+            val w = Sky.wallet.myWallets().firstOrNull() ?: throw AuthError("Нет кошелька")
+            Sky.wallet.boost(w.id, postId)
+        }
+            .onSuccess { Sky.toast("Пост поднят на 24 часа \uD83D\uDE80") }
+            .onFailure { Sky.toast(it.message ?: "Не удалось поднять пост") }
+    }
+
+    fun selectSection(s: Int) {
+        section = s
+        if (s == 1 && news.isEmpty()) loadNews(reset = true)
+    }
+
+    fun loadNews(reset: Boolean = false) {
+        if (newsLoading || (!reset && newsEnd)) return
+        viewModelScope.launch {
+            newsLoading = true
+            runCatching { Sky.content.news(if (reset) 0 else news.size) }
+                .onSuccess { rows ->
+                    news = if (reset) rows else (news + rows).distinctBy { it.id }
+                    newsEnd = rows.size < 20
+                }
+                .onFailure { Sky.toast("Не удалось загрузить новости") }
+            newsLoading = false
+        }
+    }
+
     /** Новый пост из ComposeSheet. */
-    fun published(post: Post) {
+    fun published(post: Post, poll: PollUi? = null) {
         posts = listOf(toUi(post, 0)) + posts
+        if (poll != null) polls = polls + (post.id to poll)
+    }
+
+    fun storiesChanged() = viewModelScope.launch {
+        stories = runCatching { api.stories() }.getOrDefault(stories)
     }
 }
 
@@ -282,6 +391,9 @@ fun FeedScreen(app: AppViewModel) {
     val listState = rememberLazyListState()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var openStory by remember { mutableStateOf<Int?>(null) }
+    var addStory by remember { mutableStateOf(false) }
+    var reportFor by remember { mutableStateOf<String?>(null) }
+    var blockFor by remember { mutableStateOf<String?>(null) }
     val cs = MaterialTheme.colorScheme
 
     val shouldLoadMore by remember {
@@ -290,7 +402,9 @@ fun FeedScreen(app: AppViewModel) {
             last >= listState.layoutInfo.totalItemsCount - 3
         }
     }
-    LaunchedEffect(shouldLoadMore) { if (shouldLoadMore) vm.loadMore() }
+    LaunchedEffect(shouldLoadMore, vm.section) {
+        if (shouldLoadMore) { if (vm.section == 0) vm.loadMore() else vm.loadNews() }
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -313,6 +427,13 @@ fun FeedScreen(app: AppViewModel) {
                     }) {
                         Icon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search, "Поиск")
                     }
+                    if (!app.isGuest) {
+                        IconButton(onClick = { app.push(Route.Notifications) }) {
+                            BadgedBox(badge = {
+                                if (app.unreadNotifications > 0) Badge { Text("${app.unreadNotifications.coerceAtMost(99)}") }
+                            }) { Icon(Icons.Outlined.Notifications, "Уведомления") }
+                        }
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -321,7 +442,7 @@ fun FeedScreen(app: AppViewModel) {
         val pullState = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = vm.refreshing,
-            onRefresh = { vm.reload() },
+            onRefresh = { if (vm.section == 0) vm.reload() else vm.loadNews(reset = true) },
             state = pullState,
             modifier = Modifier.fillMaxSize().padding(padding),
             indicator = {
@@ -338,74 +459,120 @@ fun FeedScreen(app: AppViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                item(key = "search") {
-                    AnimatedVisibility(searchOpen) {
-                        SearchField(initial = vm.query, onSearch = vm::search)
-                    }
-                }
-                if (vm.stories.isNotEmpty()) {
-                    item(key = "stories") {
-                        StoriesRow(vm.stories, onOpen = { openStory = it })
-                    }
-                }
-                item(key = "filters") {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(FeedFilter.entries) { f ->
-                            val selected = vm.filter == f
-                            FilterChip(
-                                selected = selected,
-                                onClick = { vm.selectFilter(f) },
-                                label = { Text(f.label) },
-                                leadingIcon = if (selected) {
-                                    { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
-                                } else null,
-                            )
-                        }
-                    }
+                item(key = "section") {
+                    ConnectedToggleGroup(
+                        options = listOf("Публикации", "Новости"),
+                        selected = vm.section,
+                        onSelect = vm::selectSection,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
                 }
 
-                when {
-                    vm.loading && vm.posts.isEmpty() -> item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
-                            LoadingIndicator(Modifier.size(64.dp))
+                if (vm.section == 1) {
+                    newsItems(vm, onOpen = { link -> openLink(context, link) })
+                } else {
+                    item(key = "search") {
+                        AnimatedVisibility(searchOpen) {
+                            SearchField(initial = vm.query, onSearch = vm::search)
                         }
                     }
-                    vm.error != null && vm.posts.isEmpty() -> item(key = "error") {
-                        EmptyState(
-                            Icons.Filled.Refresh, "Лента не загрузилась", vm.error ?: "",
-                            actionLabel = "Повторить", onAction = { vm.reload(initial = true) },
-                        )
-                    }
-                    vm.posts.isEmpty() -> item(key = "empty") {
-                        EmptyState(
-                            Icons.Filled.DynamicFeed,
-                            if (vm.filter == FeedFilter.Following) "Ты ни на кого не подписан" else "Здесь пока пусто",
-                            if (vm.filter == FeedFilter.Following) "Открой профиль человека и нажми «Подписаться»."
-                            else "Публикации появятся здесь.",
-                        )
-                    }
-                    else -> {
-                        items(vm.posts, key = { it.post.id }) { ui ->
-                            PostCard(
-                                ui = ui,
-                                me = app.me?.username,
-                                onLike = { vm.toggleLike(ui.post.id) },
-                                onComment = { app.push(Route.PostDetail(ui.post.id)) },
-                                onRepost = { vm.toggleRepost(ui.post.id) },
-                                onSave = { vm.toggleSave(ui.post.id) },
-                                onShare = { shareText(context, shareBody(ui.post)) },
-                                onAuthor = app::openProfile,
-                                onDelete = { vm.delete(ui.post.id) },
-                                onOpen = { app.push(Route.PostDetail(ui.post.id)) },
-                                modifier = Modifier.padding(horizontal = 12.dp).animateItem(),
+                    if (vm.stories.isNotEmpty() || !app.isGuest) {
+                        item(key = "stories") {
+                            StoriesRow(
+                                vm.stories,
+                                canAdd = !app.isGuest,
+                                me = app.me,
+                                onAdd = { addStory = true },
+                                onOpen = { openStory = it },
                             )
                         }
-                        if (vm.loadingMore) item(key = "more") {
-                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                LoadingIndicator()
+                    }
+                    item(key = "filters") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(FeedFilter.entries) { f ->
+                                val selected = vm.filter == f
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { vm.selectFilter(f) },
+                                    label = { Text(f.label) },
+                                    leadingIcon = if (selected) {
+                                        { Icon(Icons.Filled.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                                    } else null,
+                                )
+                            }
+                        }
+                    }
+                    if (vm.tags.isNotEmpty()) {
+                        item(key = "tags") {
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                items(vm.tags, key = { it.tag }) { t ->
+                                    val on = vm.query == "#${t.tag}"
+                                    AssistChip(
+                                        onClick = {
+                                            vm.search(if (on) "" else "#${t.tag}")
+                                        },
+                                        label = { Text("#${t.tag} · ${t.n}") },
+                                        leadingIcon = { Icon(Icons.Filled.Tag, null, Modifier.size(AssistChipDefaults.IconSize)) },
+                                        colors = if (on) AssistChipDefaults.assistChipColors(containerColor = cs.secondaryContainer)
+                                        else AssistChipDefaults.assistChipColors(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    when {
+                        vm.loading && vm.posts.isEmpty() -> item(key = "loading") {
+                            Box(Modifier.fillMaxWidth().height(320.dp), contentAlignment = Alignment.Center) {
+                                LoadingIndicator(Modifier.size(64.dp))
+                            }
+                        }
+                        vm.error != null && vm.posts.isEmpty() -> item(key = "error") {
+                            EmptyState(
+                                Icons.Filled.Refresh, "Лента не загрузилась", vm.error ?: "",
+                                actionLabel = "Повторить", onAction = { vm.reload(initial = true) },
+                            )
+                        }
+                        vm.posts.isEmpty() -> item(key = "empty") {
+                            EmptyState(
+                                Icons.Filled.DynamicFeed,
+                                if (vm.filter == FeedFilter.Following) "Ты ни на кого не подписан" else "Здесь пока пусто",
+                                if (vm.filter == FeedFilter.Following) "Открой профиль человека и нажми «Подписаться»."
+                                else "Публикации появятся здесь.",
+                            )
+                        }
+                        else -> {
+                            items(vm.posts, key = { it.post.id }) { ui ->
+                                PostCard(
+                                    ui = ui,
+                                    me = app.me?.username,
+                                    onLike = { vm.toggleLike(ui.post.id) },
+                                    onComment = { app.push(Route.PostDetail(ui.post.id)) },
+                                    onRepost = { vm.toggleRepost(ui.post.id) },
+                                    onSave = { vm.toggleSave(ui.post.id) },
+                                    onShare = { shareText(context, shareBody(ui.post)) },
+                                    onAuthor = app::openProfile,
+                                    onDelete = { vm.delete(ui.post.id) },
+                                    onOpen = { app.push(Route.PostDetail(ui.post.id)) },
+                                    poll = vm.polls[ui.post.id],
+                                    onVote = { vm.vote(ui.post.id, it) },
+                                    views = vm.views[ui.post.id],
+                                    onReport = { reportFor = ui.post.id },
+                                    onBlock = { blockFor = ui.post.author },
+                                    onBoost = { vm.boost(ui.post.id) },
+                                    modifier = Modifier.padding(horizontal = 12.dp).animateItem(),
+                                )
+                            }
+                            if (vm.loadingMore) item(key = "more") {
+                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                    LoadingIndicator()
+                                }
                             }
                         }
                     }
@@ -422,6 +589,67 @@ fun FeedScreen(app: AppViewModel) {
             onDismiss = { openStory = null },
         )
     }
+    if (addStory) {
+        UploadSheet(
+            initialMode = UploadMode.Story,
+            onDone = { vm.storiesChanged() },
+            onDismiss = { addStory = false },
+        )
+    }
+    reportFor?.let { id ->
+        ReportDialog(onReport = { reason -> reportFor = null; vm.report(id, reason) }, onDismiss = { reportFor = null })
+    }
+    blockFor?.let { user ->
+        ConfirmDialog(
+            title = "Заблокировать @$user?",
+            text = "Его публикации пропадут из твоей ленты, а он не сможет писать тебе.",
+            confirm = "Заблокировать",
+            onConfirm = { vm.block(user) },
+            onDismiss = { blockFor = null },
+        )
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.newsItems(vm: FeedViewModel, onOpen: (String) -> Unit) {
+    if (vm.news.isEmpty()) {
+        item(key = "news-empty") {
+            if (vm.newsLoading) {
+                Box(Modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(56.dp)) }
+            } else {
+                EmptyState(Icons.Filled.Public, "Новостей пока нет", "Загляни чуть позже.")
+            }
+        }
+        return
+    }
+    itemsIndexed(vm.news, key = { _, n -> "n-" + n.id }) { index, n ->
+        val cs = MaterialTheme.colorScheme
+        Surface(
+            onClick = { onOpen(n.link) },
+            shape = segmentShape(index, vm.news.size),
+            color = cs.surfaceContainerLow,
+            modifier = Modifier.padding(horizontal = 12.dp).animateItem(),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "${n.source ?: "BBC"} · ${timeAgo(n.publishedAt)}",
+                    style = MaterialTheme.typography.labelMedium, color = cs.primary,
+                )
+                Text(n.title, style = MaterialTheme.typography.titleMedium)
+                n.summary?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                }
+                Text("Читать полностью на BBC (может понадобиться VPN)", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+            }
+        }
+    }
+    if (vm.newsLoading) item(key = "news-more") {
+        Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+    }
+}
+
+fun openLink(context: android.content.Context, link: String) {
+    if (!Regex("^https://(www\\.)?bbc\\.(co\\.uk|com)/", RegexOption.IGNORE_CASE).containsMatchIn(link)) return
+    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))) }
 }
 
 fun shareBody(p: Post): String =
@@ -449,12 +677,37 @@ private val storyShapes = listOf(
 )
 
 @Composable
-private fun StoriesRow(groups: List<StoryGroup>, onOpen: (Int) -> Unit) {
+private fun StoriesRow(
+    groups: List<StoryGroup>,
+    canAdd: Boolean,
+    me: sky.friends.app.data.Profile?,
+    onAdd: () -> Unit,
+    onOpen: (Int) -> Unit,
+) {
     val cs = MaterialTheme.colorScheme
     LazyRow(
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        if (canAdd) {
+            item(key = "add-story") {
+                Column(
+                    Modifier.width(80.dp).clickable(onClick = onAdd).padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                        Avatar(me?.username ?: "?", me?.avatar, 60.dp, shape = MaterialShapes.Cookie9Sided.toShape())
+                        Box(
+                            Modifier.align(Alignment.BottomEnd).size(26.dp)
+                                .clip(MaterialShapes.Cookie6Sided.toShape()).background(cs.primary),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Filled.Add, null, Modifier.size(18.dp), tint = cs.onPrimary) }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("Твоя история", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+            }
+        }
         itemsIndexed(groups, key = { _, g -> g.author }) { index, g ->
             val shape: Shape = storyShapes[index % storyShapes.size].toShape()
             val ring = Brush.sweepGradient(listOf(cs.primary, cs.tertiary, cs.secondary, cs.primary))

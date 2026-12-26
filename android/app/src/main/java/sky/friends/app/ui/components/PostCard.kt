@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreVert
@@ -22,6 +25,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ModeComment
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import sky.friends.app.data.PollUi
 import sky.friends.app.data.PostUi
 import sky.friends.app.data.timeAgo
 
@@ -58,6 +63,12 @@ fun PostCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     onOpen: (() -> Unit)? = null,
+    poll: PollUi? = null,
+    onVote: (Int) -> Unit = {},
+    views: Long? = null,
+    onReport: (() -> Unit)? = null,
+    onBlock: (() -> Unit)? = null,
+    onBoost: (() -> Unit)? = null,
 ) {
     val p = ui.post
     val cs = MaterialTheme.colorScheme
@@ -110,11 +121,34 @@ fun PostCard(
                             onClick = { menu = false; onShare() },
                         )
                         if (me != null && me == p.author) {
+                            if (onBoost != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Поднять на 24 ч (SkyToken)") },
+                                    leadingIcon = { Icon(Icons.Filled.Whatshot, null) },
+                                    onClick = { menu = false; onBoost() },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text("Удалить") },
                                 leadingIcon = { Icon(Icons.Filled.Delete, null) },
                                 onClick = { menu = false; onDelete() },
                             )
+                        }
+                        if (me != null && me != p.author) {
+                            if (onReport != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Пожаловаться") },
+                                    leadingIcon = { Icon(Icons.Filled.Flag, null) },
+                                    onClick = { menu = false; onReport() },
+                                )
+                            }
+                            if (onBlock != null) {
+                                DropdownMenuItem(
+                                    text = { Text("Заблокировать @${p.author}") },
+                                    leadingIcon = { Icon(Icons.Filled.Block, null) },
+                                    onClick = { menu = false; onBlock() },
+                                )
+                            }
                         }
                     }
                 }
@@ -129,6 +163,10 @@ fun PostCard(
                 Spacer(Modifier.height(12.dp))
                 PostImage(p.image)
             }
+            if (poll != null) {
+                Spacer(Modifier.height(12.dp))
+                PollView(poll, onVote)
+            }
 
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -139,6 +177,11 @@ fun PostCard(
                     active = ui.reposted, contentDescription = "Репост",
                 )
                 Spacer(Modifier.weight(1f))
+                if (views != null && views > 0) {
+                    Icon(Icons.Outlined.Visibility, null, Modifier.size(16.dp), tint = cs.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    Text(views.toInt().compact(), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                }
                 ExpressivePill(
                     if (ui.saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, null, onSave,
                     active = ui.saved, contentDescription = "Сохранить",
